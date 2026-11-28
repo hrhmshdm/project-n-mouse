@@ -1,6 +1,6 @@
 # Project N-Mouse (ZMK Firmware)
 
-Custom ultra-compact wireless mouse firmware powered by **ZMK Firmware (v0.3)** and Zephyr RTOS.
+Custom ultra-compact wireless mouse firmware powered by **ZMK Firmware (v0.4)** and Zephyr RTOS.
 
 Designed around the **Seeed Studio XIAO nRF52840 (BLE)**, featuring a **PixArt PAW3395** optical sensor, **TTC Green Core mechanical rotary encoder**, and **Kailh Silent Micro Switches**.
 
@@ -83,7 +83,7 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 ### 1. Direct Integer Wheel Scroll (`zmk,behavior-encoder-mouse-scroll`)
 - **Profile**: Configured for 12 pulses / 24 detents matching the TTC Green Core hardware spec (`steps = <12>; triggers-per-rotation = <24>;`).
 - **Low-Latency Logic**: Direct integer HID report dispatch (`±1` per physical notch), eliminating latency and notch misreads caused by floating-point software inertia layers.
-- **Reference**: Ported and adapted from **elekit's (`elek1t`) encoder scroll behavior** for ZMK v0.3 compatibility.
+- **Reference**: Powered by **[elekit-official/zmk_encoder](https://github.com/elekit-official/zmk_encoder)** (`elek1t`) module for ZMK v0.4.
 
 ### 2. Sensor & Motion Processing (PAW3395 Driver)
 - **Driver**: Powered by and adapted from **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)**.
@@ -91,7 +91,7 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 - **Interrupt Routing**: Routed through NFC1 pin (`P0.09`) using `CONFIG_NFCT_PINS_AS_GPIOS=y`.
 - **Drag Scroll (Layer 2)**: Re-routes sensor XY delta coordinates to horizontal/vertical scroll events (`zip_xy_to_scroll_mapper`) with axis inversion for rapid omnidirectional navigation.
 
-### 3. Bluetooth & Power Management (`prj.conf`)
+### 3. Bluetooth & Power Management (`xiao_ble.conf`)
 - **Dual Profile Pairing**: Limited to 2 paired devices (`CONFIG_BT_MAX_PAIRED=2`) for fast switching.
 - **Low Latency BLE**: Tuned connection interval (7.5ms–11.25ms) with 2M PHY enabled.
 - **BLE Congestion Mitigation**: Throttled PAW3395 report interval to 12ms (~83Hz) via `CONFIG_PAW3395_REPORT_INTERVAL_MIN=12`.

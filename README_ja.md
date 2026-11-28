@@ -2,7 +2,7 @@
 
 [English Documentation](README.md)
 
-**ZMK Firmware (v0.3)** と Zephyr RTOS を採用した、自作超小型ワイヤレスマウスのファームウェアリポジトリです。
+**ZMK Firmware (v0.4)** と Zephyr RTOS を採用した、自作超小型ワイヤレスマウスのファームウェアリポジトリです。
 
 **Seeed Studio XIAO nRF52840 (BLE)** をメインMCUとし、光学センサー **PixArt PAW3395**、**TTC Green Core メカニカルロータリーエンコーダー**、静音マイクロスイッチ **Kailh Silent Micro Switch** を搭載しています。
 
@@ -83,7 +83,7 @@
 ### 1. ダイレクト1ノッチ整数スクロール (`zmk,behavior-encoder-mouse-scroll`)
 - **ハードウェアプロファイル**: TTC Green Core の仕様に合わせた 12パルス / 24デテント設定 (`steps = <12>; triggers-per-rotation = <24>;`)。
 - **低遅延処理**: 物理的な1ノッチごとに直接 HID レポート（`±1`）を送信。ソフトウェア的な浮動小数点慣性処理によるもたつきや誤判定を排除しています。
-- **参照**: **elekit氏 (`elek1t`) のエンコーダースクロール動作** を ZMK v0.3 向けに移植・最適化しています。
+- **参照**: ZMK v0.4 向けに **[elekit-official/zmk_encoder](https://github.com/elekit-official/zmk_encoder)** (`elek1t`) モジュールを採用しています。
 
 ### 2. センサー制御とモーション処理 (PAW3395 Driver)
 - **ドライバ**: **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)** を採用。
@@ -91,7 +91,7 @@
 - **割り込みピン**: NFC1ピン（`P0.09`）をGPIOとして割り当て (`CONFIG_NFCT_PINS_AS_GPIOS=y`)。
 - **ドラッグスクロール (Layer 2)**: センサーのXY移動量を縦横のスクロール入力へとリマップ（`zip_xy_to_scroll_mapper`）。マウス本体を動かすだけで全方向への高速スクロールが可能です。
 
-### 3. Bluetooth制御と省電力設計 (`prj.conf`)
+### 3. Bluetooth制御と省電力設計 (`xiao_ble.conf`)
 - **デュアルプロファイル**: 切替のシンプル化のため、最大ペアリング数を2台に制限 (`CONFIG_BT_MAX_PAIRED=2`)。
 - **低遅延BLE**: 接続間隔（コネクションインターバル）を 7.5ms〜11.25ms、2M PHY 有効で最適化。
 - **通信輻輳対策**: `CONFIG_PAW3395_REPORT_INTERVAL_MIN=12` により、センサーレポート間隔を12ms（約83Hz）に制限してBLE通信の詰まり・パケットロスを防止。
