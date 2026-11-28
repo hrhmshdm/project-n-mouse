@@ -14,6 +14,10 @@
 
 👉 **[Project N-Mouse — 紹介＆動作デモ動画 (YouTube)](https://www.youtube.com/watch?v=XOwZDo6zqsA)**
 
+### 💬 コミュニティ投稿 (Reddit)
+- **[r/MouseModding](https://www.reddit.com/r/MouseModding/s/CooamXHbYd)**
+- **[r/MouseReview](https://www.reddit.com/r/MouseReview/s/4KS2bvfzjZ)**
+
 ---
 
 ## 💡 コンセプト・デザインの着想

@@ -14,6 +14,10 @@ Check out the project overview and tracking demo on YouTube:
 
 👉 **[Project N-Mouse — Overview & Tracking Demo (YouTube)](https://www.youtube.com/watch?v=XOwZDo6zqsA)**
 
+### 💬 Community Posts (Reddit)
+- **[r/MouseModding](https://www.reddit.com/r/MouseModding/s/CooamXHbYd)**
+- **[r/MouseReview](https://www.reddit.com/r/MouseReview/s/4KS2bvfzjZ)**
+
 ---
 
 ## 💡 Concept & Design Inspiration
