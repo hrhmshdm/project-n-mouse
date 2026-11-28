@@ -1,0 +1,36 @@
+Hardware Design License — Project N-Mouse
+Copyright (c) 2026 hrhmshdm
+
+All hardware materials in this `hardware/` directory—including schematics, PCB
+layouts, 3D enclosure shapes/models, and reference photographs—are licensed under:
+
+  Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International
+  (CC BY-NC-ND 4.0)
+  https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+
+Summary of Terms:
+- Attribution (BY): You must give appropriate credit and link to the license.
+- NonCommercial (NC): You may not use the material for commercial purposes.
+- NoDerivatives (ND): If you remix, transform, or build upon the PCB design,
+  circuitry, or 3D enclosure shape, you may NOT distribute the modified material
+  without prior permission.
+
+Prior Contact Requirement for Reuse, Modification, or Commercial Use:
+If you wish to reuse, modify, adapt, or commercially produce any part of the
+PCB design, schematic, or 3D enclosure shape, please contact the author in
+advance via:
+- GitHub Issues: https://github.com/hrhmshdm/project-n-mouse/issues
+- Email: gamiiiiii68@gmail.com
+
+---
+[日本語]
+本 `hardware/` ディレクトリ内のすべてのハードウェア資料（回路図、PCBレイアウト、
+3次元筐体形状・モデル、参考写真等）は、クリエイティブ・コモンズ
+表示 - 非営利 - 改変禁止 4.0 国際 (CC BY-NC-ND 4.0) の下で提供されています。
+
+- 個人の学習・参考目的での閲覧は自由です。
+- 商用利用（販売・有償キット化・量産等）および無断での改変・流用物の再配布は
+  禁止されています。
+- 基板設計や3次元形状の流用・改変、または商用利用を希望される場合は、必ず事前に
+  GitHub Issue (https://github.com/hrhmshdm/project-n-mouse/issues) または
+  メール (gamiiiiii68@gmail.com) までご連絡ください。

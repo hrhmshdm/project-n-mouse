@@ -157,8 +157,9 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 This project utilizes a dual-licensing model to protect hardware designs while keeping firmware open:
 
 - **Firmware Source Code & Configuration**: Licensed under the **[MIT License](LICENSE)**.
-- **Hardware Reference, Schematics & Photos**: Licensed under the **[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/)**[cite: 2].
+- **Hardware Reference, Schematics, PCB & 3D Enclosure Shapes (`hardware/`)**: Licensed under **[Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)](hardware/LICENSE)**.
 
-### 🚫 Non-Commercial Restrictions
-- **Allowed**: Personal DIY building, hobbyist modifications, circuit tracing, and non-commercial educational use.
-- **Prohibited**: Any commercial use, mass production, kit reselling, or monetization of physical units or derivative hardware designs without explicit prior written permission.
+### 🚫 Restrictions & Prior Contact
+- **Allowed**: Personal viewing, learning, and non-commercial reference.
+- **Prohibited without Prior Permission**: Commercial use, mass production, kit reselling, or redistributing modified/derivative PCB designs or 3D enclosure shapes.
+- **Contact**: If you wish to reuse, modify, or commercially use any hardware design, please contact the author in advance via **[GitHub Issues](https://github.com/hrhmshdm/project-n-mouse/issues)** or **gamiiiiii68@gmail.com**.
