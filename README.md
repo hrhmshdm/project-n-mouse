@@ -89,7 +89,7 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 - **Driver**: Powered by and adapted from **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)**.
 - **Clock**: SPI2 running at 4 MHz (`CONFIG_SPI=y`, `CONFIG_INPUT=y`, `CONFIG_PAW3395=y`).
 - **Interrupt Routing**: Routed through NFC1 pin (`P0.09`) using `CONFIG_NFCT_PINS_AS_GPIOS=y`.
-- **Drag Scroll (Layer 2)**: Re-routes sensor XY delta coordinates to horizontal/vertical scroll events (`zip_xy_to_scroll_mapper`) with axis inversion for rapid omnidirectional navigation.
+- **Drag Scroll (Layer 5)**: Re-routes sensor XY delta coordinates to horizontal/vertical scroll events (`zip_xy_to_scroll_mapper`) with axis inversion for rapid omnidirectional navigation.
 
 ### 3. Bluetooth & Power Management (`xiao_ble.conf`)
 - **Dual Profile Pairing**: Limited to 2 paired devices (`CONFIG_BT_MAX_PAIRED=2`) for fast switching.
@@ -101,33 +101,39 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
   - Reduced BLE transmit power to -4dBm (`CONFIG_BT_CTLR_TX_PWR_MINUS_4=y`).
 - **Status Indicator**: Integrated RGB LED for connection and battery level feedback (`zmk-rgbled-widget`).
 
+### 4. Per-Profile Persistent Windows / Mac OS Mode (`config/src/behavior_os_mode.c`)
+- **Flash Persistence**: Stores the selected OS mode (Windows / Mac) per Bluetooth profile in internal flash via Zephyr Settings API (`nmouse/os_modes`).
+- **Defaults**: **Profile 0 = Windows**, **Profile 1 = Mac**.
+- **Auto-Restore**: Automatically activates the matching OS base layer on boot, deep sleep wake, and Bluetooth profile switching (`BT_SEL` / `BT_NXT`).
+
 ---
 
-## 🖱 Keymap & Operation Layer Guide
+## 🖱 Keymap & Operation Layer Guide (Windows / macOS)
 
-> ℹ️ **Note**: This keymap layout is tailored specifically for personal office and document workflows on a Windows PC. It can be freely customized or remapped to suit your preferences using standard ZMK keymap behaviors.
+> ℹ️ **Note**: This keymap supports both **Windows** and **macOS** with automatic per-profile switching. Existing Windows bindings are preserved, while macOS layers provide native shortcuts (`Cmd+C/V`, `Cmd+[/]` for Safari/Finder Back/Forward, Mission Control, and Screenshot).
 
-### Layer 0: Default
+### Base Layer — Windows (L1) / macOS (L2)
 - **LCLK / RCLK / MCLK**: Standard mouse buttons
-- **LCLK + RCLK (Combo)**: Windows Copy (`Ctrl + C`)
-- **Side Button (Tap)**: Navigate Back (`MB4`)
-- **Side Button (Hold)**: Momentary switch to **Layer 1**
+- **LCLK + RCLK (Combo)**: Copy (`Ctrl + C` on Windows / `Cmd + C` on macOS)
+- **Side Button (Tap)**: Navigate Back (`MB4` on Windows / `Cmd + [` on macOS)
+- **Side Button (Hold)**: Momentary switch to **Navigation Layer** (L3 Windows / L4 macOS)
 - **Mode Button (SW5 - Tap)**: Switch to next Bluetooth profile (`BT_NXT`)
 - **Mode Button (SW5 - Hold 2s)**: Clear pairing for current profile (`BT_CLR`)
 - **Wheel**: Vertical scroll (1:1 direct integer notch)
 
-### Layer 1: Navigation Layer (Hold Side Button)
+### Navigation Layer — Windows (L3) / macOS (L4) (Hold Side Button)
 - **Wheel**: Horizontal scroll (`SCRL_LEFT` / `SCRL_RIGHT`)
-- **LCLK**: Navigate Forward (`MB5`)
-- **MCLK**: Task View (`Win + Tab`)
-- **RCLK (Tap)**: Windows Paste (`Ctrl + V`)
-- **RCLK (Hold)**: Momentary switch to **Layer 2 (System & BT)**
-- **LCLK + RCLK (Combo)**: Snipping Tool (`Win + Shift + S`) via dedicated macro
-- **Mode Button (SW5)**: Enter DFU Bootloader mode (`&bootloader`)
+- **LCLK**: Navigate Forward (`MB5` on Windows / `Cmd + ]` on macOS)
+- **MCLK**: Task View (`Win + Tab` on Windows) / Mission Control (`Ctrl + ↑` on macOS)
+- **RCLK (Tap)**: Paste (`Ctrl + V` on Windows / `Cmd + V` on macOS)
+- **RCLK (Hold)**: Momentary switch to **Layer 5 (System & Drag Scroll)**
+- **LCLK + RCLK (Combo)**: Snipping Tool (`Win + Shift + S` on Windows) / Screenshot Selection (`Cmd + Shift + 4` on macOS)
+- **Mode Button (SW5 - Tap)**: **Toggle Windows / macOS mode** for current BT profile (saved to flash)
+- **Mode Button (SW5 - Hold 2s)**: Enter DFU Bootloader mode (`&bootloader`)
 
-### Layer 2: BT & System Management (Hold Side + Hold Right Click)
-- **Left Click**: Select Profile 0 (`&bt BT_SEL 0`)
-- **Middle Click**: Select Profile 1 (`&bt BT_SEL 1`)
+### Layer 5: BT & System Management (Hold Side + Hold Right Click)
+- **Left Click**: Select Profile 0 (`&bt BT_SEL 0`, Default: Windows)
+- **Middle Click**: Select Profile 1 (`&bt BT_SEL 1`, Default: macOS)
 - **Sensor Motion**: Omnidirectional high-speed drag scroll
 
 ---
