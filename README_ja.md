@@ -80,20 +80,20 @@
 
 ## ⚙️ 主な技術的実装
 
-### 1. ダイレクト1ノッチ整数スクロール (`zmk,behavior-encoder-mouse-scroll`)
-- **ハードウェアプロファイル**: TTC Green Core の仕様に合わせた 12パルス / 24デテント設定 (`steps = <12>; triggers-per-rotation = <24>;`)。
-- **低遅延処理**: 物理的な1ノッチごとに直接 HID レポート（`±1`）を送信。ソフトウェア的な浮動小数点慣性処理によるもたつきや誤判定を排除しています。
-- **参照**: ZMK v0.4 向けに **[elekit-official/zmk_encoder](https://github.com/elekit-official/zmk_encoder)** (`elek1t`) モジュールを採用しています。
+### 1. カスタム整数ホイールスクロール (`zmk,behavior-nmouse-scroll`)
+- **ハードウェアプロファイル**: TTC Green Core の仕様に合わせた 12パルス / 24デテント設定 (`steps = <12>; triggers-per-rotation = <24>;`) に加え、EC11 専用スレッド（`CONFIG_EC11_TRIGGER_OWN_THREAD=y`、スタック 2048B）で高速回転時の取りこぼしを低減。
+- **ダイレクト整数送信**: 物理ノッチごとに整数 HID レポートを直接送信（`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` 無効、`config/src/behavior_nmouse_scroll.c`）。Windows / macOS 双方で一貫した動作を実現。
+- **単発逆飛び抑制＆Win L1 速度加速**: 全レイヤーで 40ms 以内の単発逆飛びチャタリングを抑制し、Windows 通常レイヤー（`L1`）限定で回転速度に応じた加速（2x / 4x）を適用（macOS `L2` は OS 側加速のため 1x を維持）。
 
 ### 2. センサー制御とモーション処理 (PAW3395 Driver)
 - **ドライバ**: **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)** を採用。
 - **バス速度**: SPI2 を 4MHz にて駆動 (`CONFIG_SPI=y`, `CONFIG_INPUT=y`, `CONFIG_PAW3395=y`)。
 - **割り込みピン**: NFC1ピン（`P0.09`）をGPIOとして割り当て (`CONFIG_NFCT_PINS_AS_GPIOS=y`)。
-- **ドラッグスクロール (Layer 5)**: センサーのXY移動量を縦横のスクロール入力へとリマップ（`zip_xy_to_scroll_mapper`）。マウス本体を動かすだけで全方向への高速スクロールが可能です。
+- **ドラッグスクロール (L5 Windows / L6 macOS)**: センサーの XY 移動量を `zip_xy_to_scroll_mapper` → **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)**（`&zip_scroll_snap` による X/Y 軸ロック） → `&zip_scroll_scaler 1 4`（`track-remainders` 有効）で変換。Mac レイヤー（L6）では Windows に対して上下左右を反転。
 
 ### 3. Bluetooth制御と省電力設計 (`xiao_ble.conf`)
 - **デュアルプロファイル**: 切替のシンプル化のため、最大ペアリング数を2台に制限 (`CONFIG_BT_MAX_PAIRED=2`)。
-- **低遅延BLE**: 接続間隔（コネクションインターバル）を 7.5ms〜11.25ms、2M PHY 有効で最適化。
+- **低遅延BLE＆クリック応答**: 接続間隔 7.5ms〜11.25ms・2M PHY 有効・ペリフェラルレイテンシ `30` に加え、非対称デバウンス（押下 `1 ms` / 離上 `5 ms`）でクリック応答を短縮。
 - **通信輻輳対策**: `CONFIG_PAW3395_REPORT_INTERVAL_MIN=12` により、センサーレポート間隔を12ms（約83Hz）に制限してBLE通信の詰まり・パケットロスを防止。
 - **スリープ制御**:
   - 無操作10秒でアイドル状態へ遷移。
@@ -119,22 +119,22 @@
 - **サイドボタン（長押し）**: 押している間 **ナビゲーションレイヤー**（L3 Windows / L4 macOS）へ移行
 - **モードボタン（SW5 - 短押し）**: 次のBluetoothプロファイルへ切り替え (`BT_NXT`)
 - **モードボタン（SW5 - 2秒長押し）**: 現在のBluetoothプロファイルのペアリング解除 (`BT_CLR`)
-- **ホイール回転**: 垂直スクロール（1ノッチダイレクト）
+- **ホイール回転**: 垂直スクロール（`L1` Windows: 速度加速＋逆飛び抑制 / `L2` macOS: 反転＋逆飛び抑制）
 
 ### ナビゲーション — Windows (L3) / macOS (L4)（サイドボタン長押し中）
-- **ホイール回転**: 水平スクロール (`SCRL_LEFT` / `SCRL_RIGHT`)
+- **ホイール回転**: 水平スクロール（`L3` Windows: `SCRL_LEFT` / `SCRL_RIGHT`、`L4` macOS: 反転）
 - **左クリック**: 進む（Windows: `MB5` / macOS: `Cmd + ]`）
 - **中クリック**: タスクビュー（Windows: `Win + Tab`） / Mission Control（macOS: `Ctrl + ↑`）
 - **右クリック（短押し）**: ペースト（Windows: `Ctrl + V` / macOS: `Cmd + V`）
-- **右クリック（長押し）**: 押している間 **レイヤー 5（システム・BT・ドラッグスクロール）** へ移行
+- **右クリック（長押し）**: 押している間 **システム＆ドラッグスクロールレイヤー**（`L5` Windows / `L6` macOS）へ移行
 - **左 ＋ 右クリック（同時押し）**: スニッピングツール（Windows: `Win + Shift + S`） / 範囲スクショ（macOS: `Cmd + Shift + 4`）
 - **モードボタン（SW5 - 短押し）**: **現在のBTプロファイルの Windows / macOS モード切替**（フラッシュ保存）
 - **モードボタン（SW5 - 2秒長押し）**: DFUブートローダーモードへ移行 (`&bootloader`)
 
-### レイヤー 5: BT切替・システム管理（サイド ＋ 右クリック長押し中）
+### レイヤー 5 (Windows) / レイヤー 6 (macOS): BT切替・ドラッグスクロール（サイド ＋ 右クリック長押し中）
 - **左クリック**: Bluetoothプロファイル 0 を選択 (`&bt BT_SEL 0`、初期値: Windows)
 - **中クリック**: Bluetoothプロファイル 1 を選択 (`&bt BT_SEL 1`、初期値: macOS)
-- **マウス移動**: 全方向高速ドラッグスクロール
+- **マウス移動**: X/Y 軸ロック付きドラッグスクロール（`1/4`倍速、`L6` macOS は上下左右反転）
 
 ---
 
@@ -152,6 +152,7 @@
 
 - **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)**: ZMK向けPAW3395センサー制御ドライバ
 - **[elek1t](https://github.com/elek1t)**: 1ノッチ整数スクロール動作の実装リファレンス
+- **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)**: ドラッグスクロールのX/Y軸ロック用 Input Processor モジュール
 - **[zmk-rgbled-widget](https://github.com/caksoylar/zmk-rgbled-widget)**: ボード上のRGB LEDを活用した接続・バッテリー表示ウィジェット
 - **[ZMK Firmware](https://github.com/zmkfirmware/zmk)**: オープンソースのキーボード＆ポインティングデバイスファームウェア
 - ZMKおよび自作入力デバイスコミュニティの皆様に感謝いたします。

@@ -80,20 +80,20 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 
 ## ⚙️ Key Technical Implementations
 
-### 1. Direct Integer Wheel Scroll (`zmk,behavior-encoder-mouse-scroll`)
-- **Profile**: Configured for 12 pulses / 24 detents matching the TTC Green Core hardware spec (`steps = <12>; triggers-per-rotation = <24>;`).
-- **Low-Latency Logic**: Direct integer HID report dispatch (`±1` per physical notch), eliminating latency and notch misreads caused by floating-point software inertia layers.
-- **Reference**: Powered by **[elekit-official/zmk_encoder](https://github.com/elekit-official/zmk_encoder)** (`elek1t`) module for ZMK v0.4.
+### 1. Custom Integer Wheel Scroll (`zmk,behavior-nmouse-scroll`)
+- **Profile**: Configured for 12 pulses / 24 detents matching the TTC Green Core hardware spec (`steps = <12>; triggers-per-rotation = <24>;`), running on a dedicated EC11 thread (`CONFIG_EC11_TRIGGER_OWN_THREAD=y`, 2048B stack).
+- **Direct Integer Dispatch**: Sends direct integer HID scroll reports (`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` disabled) for consistent stepping across Windows and macOS (`config/src/behavior_nmouse_scroll.c`).
+- **Reverse-Glitch Filter & Win L1 Acceleration**: Suppresses single-tick reverse chattering (`40 ms` window) across all layers, and applies velocity-based acceleration (`2x` / `4x`) exclusively on Windows Base (`L1`) while leaving macOS (`L2`) at `1x` for native OS acceleration.
 
 ### 2. Sensor & Motion Processing (PAW3395 Driver)
 - **Driver**: Powered by and adapted from **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)**.
 - **Clock**: SPI2 running at 4 MHz (`CONFIG_SPI=y`, `CONFIG_INPUT=y`, `CONFIG_PAW3395=y`).
 - **Interrupt Routing**: Routed through NFC1 pin (`P0.09`) using `CONFIG_NFCT_PINS_AS_GPIOS=y`.
-- **Drag Scroll (Layer 5)**: Re-routes sensor XY delta coordinates to horizontal/vertical scroll events (`zip_xy_to_scroll_mapper`) with axis inversion for rapid omnidirectional navigation.
+- **Drag Scroll (L5 Windows / L6 macOS)**: Re-routes sensor XY delta coordinates via `zip_xy_to_scroll_mapper`, **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)** (`&zip_scroll_snap` X/Y axis lock), and `&zip_scroll_scaler 1 4` (`track-remainders` enabled), with Mac scroll directions inverted relative to Windows.
 
 ### 3. Bluetooth & Power Management (`xiao_ble.conf`)
 - **Dual Profile Pairing**: Limited to 2 paired devices (`CONFIG_BT_MAX_PAIRED=2`) for fast switching.
-- **Low Latency BLE**: Tuned connection interval (7.5ms–11.25ms) with 2M PHY enabled.
+- **Low Latency BLE & Input**: Tuned connection interval (7.5ms–11.25ms) with 2M PHY enabled, peripheral latency `30`, and asymmetric button debounce (`1 ms` press / `5 ms` release).
 - **BLE Congestion Mitigation**: Throttled PAW3395 report interval to 12ms (~83Hz) via `CONFIG_PAW3395_REPORT_INTERVAL_MIN=12`.
 - **Power Optimization**:
   - Idle state after 10 seconds of inactivity.
@@ -119,22 +119,22 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 - **Side Button (Hold)**: Momentary switch to **Navigation Layer** (L3 Windows / L4 macOS)
 - **Mode Button (SW5 - Tap)**: Switch to next Bluetooth profile (`BT_NXT`)
 - **Mode Button (SW5 - Hold 2s)**: Clear pairing for current profile (`BT_CLR`)
-- **Wheel**: Vertical scroll (1:1 direct integer notch)
+- **Wheel**: Vertical scroll (`L1` Windows: velocity acceleration + reverse-glitch filter / `L2` macOS: inverted, reverse-glitch filter)
 
 ### Navigation Layer — Windows (L3) / macOS (L4) (Hold Side Button)
-- **Wheel**: Horizontal scroll (`SCRL_LEFT` / `SCRL_RIGHT`)
+- **Wheel**: Horizontal scroll (`L3` Windows: `SCRL_LEFT` / `SCRL_RIGHT`, `L4` macOS: inverted)
 - **LCLK**: Navigate Forward (`MB5` on Windows / `Cmd + ]` on macOS)
 - **MCLK**: Task View (`Win + Tab` on Windows) / Mission Control (`Ctrl + ↑` on macOS)
 - **RCLK (Tap)**: Paste (`Ctrl + V` on Windows / `Cmd + V` on macOS)
-- **RCLK (Hold)**: Momentary switch to **Layer 5 (System & Drag Scroll)**
+- **RCLK (Hold)**: Momentary switch to **System & Drag Scroll Layer** (`L5` Windows / `L6` macOS)
 - **LCLK + RCLK (Combo)**: Snipping Tool (`Win + Shift + S` on Windows) / Screenshot Selection (`Cmd + Shift + 4` on macOS)
 - **Mode Button (SW5 - Tap)**: **Toggle Windows / macOS mode** for current BT profile (saved to flash)
 - **Mode Button (SW5 - Hold 2s)**: Enter DFU Bootloader mode (`&bootloader`)
 
-### Layer 5: BT & System Management (Hold Side + Hold Right Click)
+### Layer 5 (Windows) / Layer 6 (macOS): BT & Drag Scroll (Hold Side + Hold Right Click)
 - **Left Click**: Select Profile 0 (`&bt BT_SEL 0`, Default: Windows)
 - **Middle Click**: Select Profile 1 (`&bt BT_SEL 1`, Default: macOS)
-- **Sensor Motion**: Omnidirectional high-speed drag scroll
+- **Sensor Motion**: Axis-snapped drag scroll (`1/4`x speed; `L6` macOS inverted on both X/Y)
 
 ---
 
@@ -152,6 +152,7 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 
 - **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)**: The core PAW3395 optical sensor driver implementation for ZMK.
 - **[elek1t](https://github.com/elek1t)**: Reference implementation for the direct 1:1 integer encoder scrolling behavior.
+- **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)**: X/Y axis-snapping input processor for drag scrolling.
 - **[zmk-rgbled-widget](https://github.com/caksoylar/zmk-rgbled-widget)**: On-board RGB LED battery and Bluetooth status indicator widget by caksoylar.
 - **[ZMK Firmware](https://github.com/zmkfirmware/zmk)**: The underlying open-source keyboard and pointing device firmware project.
 - Special thanks to the ZMK Firmware and custom input device communities.
