@@ -8,7 +8,8 @@
 #define MAC_BASE   2
 #define WIN_NAV    3
 #define MAC_NAV    4
-#define SYS_SCROLL 5
+#define WIN_SCROLL 5
+#define MAC_SCROLL 6
 
 / {
     // ==========================================================
@@ -146,10 +147,23 @@
             bindings = <&bootloader_m>, <&os_mode>;
         };
 
-        // Direct 1-pulse to 1-report integer wheel scroll behavior (elekit-official/zmk_encoder)
+        // Custom one-shot encoder scroll with reverse-glitch filter (all layers except L1)
         ec_ms: encoder_mouse_scroll {
-            compatible = "zmk,behavior-encoder-mouse-scroll";
+            compatible = "zmk,behavior-nmouse-scroll";
             #sensor-binding-cells = <2>;
+            reverse-filter-ms = <40>;
+        };
+
+        // Windows L1 encoder scroll: reverse-glitch filter + velocity acceleration
+        ec_ms_acc: encoder_mouse_scroll_accel {
+            compatible = "zmk,behavior-nmouse-scroll";
+            #sensor-binding-cells = <2>;
+            reverse-filter-ms = <40>;
+            accel-enabled;
+            accel-mid-ms = <65>;
+            accel-fast-ms = <30>;
+            accel-mid-mult = <2>;
+            accel-fast-mult = <4>;
         };
     };
 
@@ -180,7 +194,7 @@
                 &lt_mkp WIN_NAV MB4     // 3: Side (Tap: Back MB4 / Hold: WIN_NAV)
                 &bt_mode 0 0            // 4: Mode Switch (Tap: Next BT / Hold 2s: Clear BT)
             >;
-            sensor-bindings = <&ec_ms SCRL_UP SCRL_DOWN>;
+            sensor-bindings = <&ec_ms_acc SCRL_UP SCRL_DOWN>;
         };
 
         // Layer 2: Mac Base (active when current BT profile is Mac)
@@ -192,14 +206,14 @@
                 &lt_kp MAC_NAV LG(LBKT)     // 3: Side (Tap: Back Cmd+[ / Hold: MAC_NAV)
                 &bt_mode 0 0                // 4: Mode Switch (Tap: Next BT / Hold 2s: Clear BT)
             >;
-            sensor-bindings = <&ec_ms SCRL_UP SCRL_DOWN>;
+            sensor-bindings = <&ec_ms SCRL_DOWN SCRL_UP>;
         };
 
         // Layer 3: Windows Navigation (Side Hold)
         win_nav_layer {
             bindings = <
                 &mkp MB5                    // 0: Side + LCLK: Forward (MB5)
-                &lt_kp SYS_SCROLL LC(V)     // 1: Side + RCLK (Tap: Paste Ctrl+V / Hold: SYS_SCROLL)
+                &lt_kp WIN_SCROLL LC(V)     // 1: Side + RCLK (Tap: Paste Ctrl+V / Hold: WIN_SCROLL)
                 &kp LG(TAB)                 // 2: Side + MCLK: Task View (Win + Tab)
                 &trans                      // 3: Side (Held)
                 &mode_nav_ht 0 0            // 4: Side + Mode (Tap: Win/Mac Toggle & Save / Hold 2s: Bootloader)
@@ -211,16 +225,16 @@
         mac_nav_layer {
             bindings = <
                 &kp LG(RBKT)                // 0: Side + LCLK: Forward (Cmd+])
-                &lt_kp SYS_SCROLL LG(V)     // 1: Side + RCLK (Tap: Paste Cmd+V / Hold: SYS_SCROLL)
+                &lt_kp MAC_SCROLL LG(V)     // 1: Side + RCLK (Tap: Paste Cmd+V / Hold: MAC_SCROLL)
                 &kp LC(UP)                  // 2: Side + MCLK: Mission Control (Ctrl + Up)
                 &trans                      // 3: Side (Held)
                 &mode_nav_ht 0 0            // 4: Side + Mode (Tap: Win/Mac Toggle & Save / Hold 2s: Bootloader)
             >;
-            sensor-bindings = <&ec_ms SCRL_LEFT SCRL_RIGHT>;
+            sensor-bindings = <&ec_ms SCRL_RIGHT SCRL_LEFT>;
         };
 
-        // Layer 5: System & Drag Scroll (Side + Right Hold)
-        sys_scroll_layer {
+        // Layer 5: Windows System & Drag Scroll (Side + Right Hold)
+        win_scroll_layer {
             bindings = <
                 &bt BT_SEL 0                // 0: Side + RCLK + LCLK: Select Profile 0 (Default: Win)
                 &trans                      // 1: Right (Held)
@@ -229,6 +243,18 @@
                 &trans                      // 4: Transparent
             >;
             sensor-bindings = <&ec_ms SCRL_UP SCRL_DOWN>;
+        };
+
+        // Layer 6: Mac System & Drag Scroll (Side + Right Hold)
+        mac_scroll_layer {
+            bindings = <
+                &bt BT_SEL 0                // 0: Side + RCLK + LCLK: Select Profile 0 (Default: Win)
+                &trans                      // 1: Right (Held)
+                &bt BT_SEL 1                // 2: Side + RCLK + MCLK: Select Profile 1 (Default: Mac)
+                &trans                      // 3: Side (Held)
+                &trans                      // 4: Transparent
+            >;
+            sensor-bindings = <&ec_ms SCRL_DOWN SCRL_UP>;
         };
     };
 };

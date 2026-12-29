@@ -1,6 +1,7 @@
 #include <dt-bindings/zmk/matrix_transform.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <input/processors.dtsi>
+#include <scroll-snap.dtsi>
 #include <dt-bindings/zmk/input_transform.h>
 #include <zephyr/dt-bindings/regulator/nrf5x.h>
 
@@ -79,14 +80,23 @@
         device = <&pd0>;
 
         /* 
-         * Layer 2 (Side + Hold Right Click): Omnidirectional drag scroll
-         * レイヤー2（サイド＋右クリック中）：上下左右すべて自由に動く高速スクロール
+         * Layer 5 (Windows) / Layer 6 (Mac): Axis-snapped drag scroll (1/4x, Mac inverted)
+         * レイヤー5（Windows）/ レイヤー6（Mac）：軸ロック付きドラッグスクロール（1/4倍・Mac反転）
          */
-        drag_scroll_fast {
+        drag_scroll_win {
             layers = <5>;
-            input-processors = <&zip_xy_scaler 1 1>, <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT | INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>;
+            input-processors = <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
+        };
+
+        drag_scroll_mac {
+            layers = <6>;
+            input-processors = <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
         };
     };
+};
+
+&zip_scroll_scaler {
+    track-remainders;
 };
 
 /* Enable internal DC/DC converter (ZMK v0.4 / Zephyr 4.1) */

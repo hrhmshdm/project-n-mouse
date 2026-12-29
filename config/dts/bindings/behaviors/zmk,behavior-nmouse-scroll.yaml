@@ -1,0 +1,36 @@
+description: N-Mouse custom encoder mouse scroll behavior with reverse-glitch filtering and optional speed acceleration
+
+compatible: "zmk,behavior-nmouse-scroll"
+
+properties:
+  "#sensor-binding-cells":
+    type: int
+    required: true
+    const: 2
+  reverse-filter-ms:
+    type: int
+    default: 40
+    description: Ignore a single reverse tick within this window (ms) from the previous tick (0 disables)
+  accel-enabled:
+    type: boolean
+    description: Enable velocity-based scroll acceleration
+  accel-mid-ms:
+    type: int
+    default: 65
+    description: Effective tick interval threshold (ms) for medium acceleration
+  accel-fast-ms:
+    type: int
+    default: 30
+    description: Effective tick interval threshold (ms) for fast acceleration
+  accel-mid-mult:
+    type: int
+    default: 2
+    description: Scroll multiplier at medium speed
+  accel-fast-mult:
+    type: int
+    default: 4
+    description: Scroll multiplier at fast speed
+
+sensor-binding-cells:
+  - param1
+  - param2
