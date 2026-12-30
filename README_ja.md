@@ -80,16 +80,17 @@
 
 ## ⚙️ 主な技術的実装
 
-### 1. カスタム整数ホイールスクロール (`zmk,behavior-nmouse-scroll`)
-- **ハードウェアプロファイル**: TTC Green Core の仕様に合わせた 12パルス / 24デテント設定 (`steps = <12>; triggers-per-rotation = <24>;`) に加え、EC11 専用スレッド（`CONFIG_EC11_TRIGGER_OWN_THREAD=y`、スタック 2048B）で高速回転時の取りこぼしを低減。
+### 1. デテント同期エンコーダ＆カスタム整数スクロール (`zmk-detent-encoder` + `behavior_nmouse_scroll.c`)
+- **デテント同期ドライバ**: 公開モジュール **[hrhmshdm/zmk-detent-encoder](https://github.com/hrhmshdm/zmk-detent-encoder)**（`zmk,detent-encoder`、`mode = "half-step"`、`detents = <24>`）を採用。待機時は GPIO 割り込み待ち（省電力）、回転中のみ 2 kHz サンプリング＋50ms 静止で自動スリープし、空振り・途中戻り誤発火・2 ピッチまとめ出しを解消。
 - **ダイレクト整数送信**: 物理ノッチごとに整数 HID レポートを直接送信（`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` 無効、`config/src/behavior_nmouse_scroll.c`）。Windows / macOS 双方で一貫した動作を実現。
-- **単発逆飛び抑制＆Win L1 速度加速**: 全レイヤーで 40ms 以内の単発逆飛びチャタリングを抑制し、Windows 通常レイヤー（`L1`）限定で回転速度に応じた加速（2x / 4x）を適用（macOS `L2` は OS 側加速のため 1x を維持）。
+- **単発逆飛び抑制＆Win L1 速度加速**: 全レイヤーで単発逆飛びチャタリング（初期 `40ms`・可変）を抑制し、Windows 通常レイヤー（`L1`）限定で回転速度に応じた加速（初期 `2x` / `4x`・可変）を適用（macOS `L2` は OS 側加速のため 1x を維持）。
 
 ### 2. センサー制御とモーション処理 (PAW3395 Driver)
 - **ドライバ**: **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)** を採用。
 - **バス速度**: SPI2 を 4MHz にて駆動 (`CONFIG_SPI=y`, `CONFIG_INPUT=y`, `CONFIG_PAW3395=y`)。
 - **割り込みピン**: NFC1ピン（`P0.09`）をGPIOとして割り当て (`CONFIG_NFCT_PINS_AS_GPIOS=y`)。
-- **ドラッグスクロール (L5 Windows / L6 macOS)**: センサーの XY 移動量を `zip_xy_to_scroll_mapper` → **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)**（`&zip_scroll_snap` による X/Y 軸ロック） → `&zip_scroll_scaler 1 4`（`track-remainders` 有効）で変換。Mac レイヤー（L6）では Windows に対して上下左右を反転。
+- **ランタイム角度＆感度補正**: `input_processor_nmouse_tuning.c` により、センサー角度補正（`-30°〜+30°`・Q10 固定小数点）およびカーソル感度倍率（`50%〜200%`）をリアルタイム調整＆フラッシュ保存（`nmouse_tune/cfg`）。
+- **ドラッグスクロール (L5 Windows / L6 macOS)**: センサーの XY 移動量を角度補正 → `zip_xy_to_scroll_mapper` → **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)**（`&zip_scroll_snap` による X/Y 軸ロック） → 可変ドラッグスクロール倍率（`1/1〜1/8`、初期 `1/4`）で変換。Mac レイヤー（L6）では Windows に対して上下左右を反転。
 
 ### 3. Bluetooth制御と省電力設計 (`xiao_ble.conf`)
 - **デュアルプロファイル**: 切替のシンプル化のため、最大ペアリング数を2台に制限 (`CONFIG_BT_MAX_PAIRED=2`)。
@@ -105,6 +106,10 @@
 - **フラッシュ永続化**: Bluetoothプロファイルごとの OS設定（Windows / Mac）を Zephyr Settings API（`nmouse/os_modes`）で内蔵フラッシュに保存します。
 - **初期設定**: **Profile 0 = Windows**、**Profile 1 = Mac**。
 - **自動復元**: 起動時・ディープスリープ復帰時・Bluetoothプロファイル切替時（`BT_SEL` / `BT_NXT`）に自動で対応するOSレイヤーが有効になります。
+
+### 5. ブラウザ設定（Web Configurator & ZMK Studio）
+- **N-Mouse Web Configurator（`docs/index.html`）**: Chrome / Edge で **[https://hrhmshdm.github.io/project-n-mouse/](https://hrhmshdm.github.io/project-n-mouse/)** を開き USB-C 接続するだけで、センサー角度補正（`-30°〜+30°`・水平チェックパッド付き）・カーソル感度（`50%〜200%`）・Windows L1 ホイール加速・逆飛び抑制（`0〜60ms`）・ドラッグスクロール速度（`1/1〜1/8`）をリアルタイム調整＆自動フラッシュ保存・一発リセットできます。
+- **ZMK Studio**: 有効化済み（`CONFIG_ZMK_STUDIO=y` / `CONFIG_ZMK_STUDIO_LOCKING=n` / `snippet: studio-rpc-usb-uart`）。**[https://zmk.studio/](https://zmk.studio/)** から 5 ボタンの割り当てをリアルタイム変更できます。
 
 ---
 
@@ -134,7 +139,7 @@
 ### レイヤー 5 (Windows) / レイヤー 6 (macOS): BT切替・ドラッグスクロール（サイド ＋ 右クリック長押し中）
 - **左クリック**: Bluetoothプロファイル 0 を選択 (`&bt BT_SEL 0`、初期値: Windows)
 - **中クリック**: Bluetoothプロファイル 1 を選択 (`&bt BT_SEL 1`、初期値: macOS)
-- **マウス移動**: X/Y 軸ロック付きドラッグスクロール（`1/4`倍速、`L6` macOS は上下左右反転）
+- **マウス移動**: X/Y 軸ロック付きドラッグスクロール（`1/1〜1/8` 可変・初期 `1/4`、`L6` macOS は上下左右反転）
 
 ---
 
@@ -152,6 +157,7 @@
 
 - **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)**: ZMK向けPAW3395センサー制御ドライバ
 - **[elek1t](https://github.com/elek1t)**: 1ノッチ整数スクロール動作の実装リファレンス
+- **[hrhmshdm/zmk-detent-encoder](https://github.com/hrhmshdm/zmk-detent-encoder)**: ZMK向けデテント同期クアドラチャ・エンコーダドライバモジュール
 - **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)**: ドラッグスクロールのX/Y軸ロック用 Input Processor モジュール
 - **[zmk-rgbled-widget](https://github.com/caksoylar/zmk-rgbled-widget)**: ボード上のRGB LEDを活用した接続・バッテリー表示ウィジェット
 - **[ZMK Firmware](https://github.com/zmkfirmware/zmk)**: オープンソースのキーボード＆ポインティングデバイスファームウェア

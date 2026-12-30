@@ -80,16 +80,17 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 
 ## ⚙️ Key Technical Implementations
 
-### 1. Custom Integer Wheel Scroll (`zmk,behavior-nmouse-scroll`)
-- **Profile**: Configured for 12 pulses / 24 detents matching the TTC Green Core hardware spec (`steps = <12>; triggers-per-rotation = <24>;`), running on a dedicated EC11 thread (`CONFIG_EC11_TRIGGER_OWN_THREAD=y`, 2048B stack).
+### 1. Detent-Locked Encoder & Custom Integer Scroll (`zmk-detent-encoder` + `behavior_nmouse_scroll.c`)
+- **Detent-Locked Driver**: Uses **[hrhmshdm/zmk-detent-encoder](https://github.com/hrhmshdm/zmk-detent-encoder)** (`zmk,detent-encoder`, `mode = "half-step"`, `detents = <24>`) — IRQ-wake + 2 kHz active sampling + 50 ms idle sleep to eliminate missed detents, partial-notch triggers, and 2-pitch coalesced jumps.
 - **Direct Integer Dispatch**: Sends direct integer HID scroll reports (`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` disabled) for consistent stepping across Windows and macOS (`config/src/behavior_nmouse_scroll.c`).
-- **Reverse-Glitch Filter & Win L1 Acceleration**: Suppresses single-tick reverse chattering (`40 ms` window) across all layers, and applies velocity-based acceleration (`2x` / `4x`) exclusively on Windows Base (`L1`) while leaving macOS (`L2`) at `1x` for native OS acceleration.
+- **Reverse-Glitch Filter & Win L1 Acceleration**: Suppresses single-tick reverse chattering (default `40 ms`, runtime adjustable) across all layers, and applies velocity-based acceleration (default `2x` / `4x`, runtime adjustable) exclusively on Windows Base (`L1`) while leaving macOS (`L2`) at `1x` for native OS acceleration.
 
 ### 2. Sensor & Motion Processing (PAW3395 Driver)
 - **Driver**: Powered by and adapted from **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)**.
 - **Clock**: SPI2 running at 4 MHz (`CONFIG_SPI=y`, `CONFIG_INPUT=y`, `CONFIG_PAW3395=y`).
 - **Interrupt Routing**: Routed through NFC1 pin (`P0.09`) using `CONFIG_NFCT_PINS_AS_GPIOS=y`.
-- **Drag Scroll (L5 Windows / L6 macOS)**: Re-routes sensor XY delta coordinates via `zip_xy_to_scroll_mapper`, **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)** (`&zip_scroll_snap` X/Y axis lock), and `&zip_scroll_scaler 1 4` (`track-remainders` enabled), with Mac scroll directions inverted relative to Windows.
+- **Runtime Rotation & Speed Tuning**: `input_processor_nmouse_tuning.c` provides runtime sensor rotation (`-30°..+30°`, Q10 fixed-point) and pointer speed scaling (`50%..200%`) persisted in flash (`nmouse_tune/cfg`).
+- **Drag Scroll (L5 Windows / L6 macOS)**: Re-routes sensor XY delta coordinates via rotation correction, `zip_xy_to_scroll_mapper`, **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)** (`&zip_scroll_snap` X/Y axis lock), and runtime drag scroll scaling (`1/1..1/8`, default `1/4`), with Mac scroll directions inverted relative to Windows.
 
 ### 3. Bluetooth & Power Management (`xiao_ble.conf`)
 - **Dual Profile Pairing**: Limited to 2 paired devices (`CONFIG_BT_MAX_PAIRED=2`) for fast switching.
@@ -105,6 +106,10 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 - **Flash Persistence**: Stores the selected OS mode (Windows / Mac) per Bluetooth profile in internal flash via Zephyr Settings API (`nmouse/os_modes`).
 - **Defaults**: **Profile 0 = Windows**, **Profile 1 = Mac**.
 - **Auto-Restore**: Automatically activates the matching OS base layer on boot, deep sleep wake, and Bluetooth profile switching (`BT_SEL` / `BT_NXT`).
+
+### 5. Browser Configuration (Web Configurator & ZMK Studio)
+- **N-Mouse Web Configurator (`docs/index.html`)**: Open **[https://hrhmshdm.github.io/project-n-mouse/](https://hrhmshdm.github.io/project-n-mouse/)** in Chrome/Edge over USB-C to tune sensor rotation (`-30°..+30°` with horizontal trajectory check pad), pointer speed (`50%..200%`), Windows L1 wheel acceleration, reverse-glitch filter (`0..60 ms`), and drag scroll speed (`1/1..1/8`) in real time with automatic flash persistence and one-click reset.
+- **ZMK Studio**: Enabled (`CONFIG_ZMK_STUDIO=y`, `CONFIG_ZMK_STUDIO_LOCKING=n`, `snippet: studio-rpc-usb-uart`) for live 5-button remapping at **[https://zmk.studio/](https://zmk.studio/)**.
 
 ---
 
@@ -134,7 +139,7 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 ### Layer 5 (Windows) / Layer 6 (macOS): BT & Drag Scroll (Hold Side + Hold Right Click)
 - **Left Click**: Select Profile 0 (`&bt BT_SEL 0`, Default: Windows)
 - **Middle Click**: Select Profile 1 (`&bt BT_SEL 1`, Default: macOS)
-- **Sensor Motion**: Axis-snapped drag scroll (`1/4`x speed; `L6` macOS inverted on both X/Y)
+- **Sensor Motion**: Axis-snapped drag scroll (`1/1..1/8` runtime adjustable, default `1/4`; `L6` macOS inverted on both X/Y)
 
 ---
 
@@ -152,6 +157,7 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 
 - **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)**: The core PAW3395 optical sensor driver implementation for ZMK.
 - **[elek1t](https://github.com/elek1t)**: Reference implementation for the direct 1:1 integer encoder scrolling behavior.
+- **[hrhmshdm/zmk-detent-encoder](https://github.com/hrhmshdm/zmk-detent-encoder)**: Standalone detent-locked quadrature rotary encoder sensor driver for ZMK.
 - **[kot149/zmk-scroll-snap](https://github.com/kot149/zmk-scroll-snap)**: X/Y axis-snapping input processor for drag scrolling.
 - **[zmk-rgbled-widget](https://github.com/caksoylar/zmk-rgbled-widget)**: On-board RGB LED battery and Bluetooth status indicator widget by caksoylar.
 - **[ZMK Firmware](https://github.com/zmkfirmware/zmk)**: The underlying open-source keyboard and pointing device firmware project.
