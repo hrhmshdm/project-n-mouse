@@ -1,4 +1,5 @@
 #include <dt-bindings/zmk/matrix_transform.h>
+#include <physical_layouts.dtsi>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <input/processors.dtsi>
 #include <scroll-snap.dtsi>
@@ -17,7 +18,28 @@
     };
 
     chosen {
-        zmk,kscan = &kscan0;
+        zmk,physical-layout = &default_layout;
+    };
+
+    default_transform: keymap_transform_0 {
+        compatible = "zmk,matrix-transform";
+        columns = <5>;
+        rows = <1>;
+        map = <RC(0,0) RC(0,1) RC(0,2) RC(0,3) RC(0,4)>;
+    };
+
+    default_layout: default_layout {
+        compatible = "zmk,physical-layout";
+        display-name = "N-Mouse";
+        kscan = <&kscan0>;
+        transform = <&default_transform>;
+        keys
+            = <&key_physical_attrs 125 150 100   0 0 0 0> // 0: SW1 Left Click
+            , <&key_physical_attrs 125 150 300   0 0 0 0> // 1: SW2 Right Click
+            , <&key_physical_attrs  75 100 225  25 0 0 0> // 2: SW3 Middle Click
+            , <&key_physical_attrs 100 150   0 125 0 0 0> // 3: SW4 Side Button
+            , <&key_physical_attrs 150 100 185 200 0 0 0> // 4: SW5 Mode Button (Bottom)
+            ;
     };
 
     /* 
@@ -58,10 +80,11 @@
      * =========================================================================
      */
     left_encoder: encoder_left {
-        compatible = "alps,ec11";
+        compatible = "zmk,detent-encoder";
         a-gpios = <&xiao_d 5 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
         b-gpios = <&xiao_d 6 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
-        steps = <12>; /* 12 pulses per rotation / 12パルス指定（1ノッチ＝1発火に一致） */
+        detents = <24>;
+        mode = "half-step";
         status = "okay";
     };
 
@@ -71,32 +94,34 @@
         triggers-per-rotation = <24>; /* 24 physical detents / 24デテント指定 */
     };
 
+    zip_nmouse_tuning: zip_nmouse_tuning {
+        compatible = "zmk,input-processor-nmouse-tuning";
+        #input-processor-cells = <1>;
+    };
+
     /* 
-     * Sensor Input Listener (Drag Scroll Mapper on Layer 2)
-     * PAW3395 入力リスナー設定（レイヤー2でのセンサースクロール変換）
+     * Sensor Input Listener (Cursor Tuning + Drag Scroll Mapper on Layer 5/6)
+     * PAW3395 入力リスナー設定（角度・感度補正＋レイヤー5/6でのセンサースクロール変換）
      */
     paw3395_listener {
         compatible = "zmk,input-listener";
         device = <&pd0>;
+        input-processors = <&zip_nmouse_tuning 1>;
 
         /* 
-         * Layer 5 (Windows) / Layer 6 (Mac): Axis-snapped drag scroll (1/4x, Mac inverted)
-         * レイヤー5（Windows）/ レイヤー6（Mac）：軸ロック付きドラッグスクロール（1/4倍・Mac反転）
+         * Layer 5 (Windows) / Layer 6 (Mac): Axis-snapped drag scroll (runtime 1/N speed, Mac inverted)
+         * レイヤー5（Windows）/ レイヤー6（Mac）：軸ロック付きドラッグスクロール（可変速度・Mac反転）
          */
         drag_scroll_win {
             layers = <5>;
-            input-processors = <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
+            input-processors = <&zip_nmouse_tuning 0>, <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_nmouse_tuning 2>;
         };
 
         drag_scroll_mac {
             layers = <6>;
-            input-processors = <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_scroll_scaler 1 4>;
+            input-processors = <&zip_nmouse_tuning 0>, <&zip_xy_transform (INPUT_TRANSFORM_X_INVERT)>, <&zip_xy_to_scroll_mapper>, <&zip_scroll_snap>, <&zip_nmouse_tuning 2>;
         };
     };
-};
-
-&zip_scroll_scaler {
-    track-remainders;
 };
 
 /* Enable internal DC/DC converter (ZMK v0.4 / Zephyr 4.1) */

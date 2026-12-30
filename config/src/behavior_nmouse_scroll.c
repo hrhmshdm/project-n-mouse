@@ -28,6 +28,8 @@
 #include <zmk/sensors.h>
 #include <zmk/virtual_key_position.h>
 
+#include "nmouse_tuning.h"
+
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #ifndef ZMK_KEYMAP_SENSORS_LEN
@@ -142,14 +144,18 @@ static int behavior_nmouse_scroll_process(struct zmk_behavior_binding *binding,
         dt = 0;
     }
 
+    struct nmouse_tuning_cfg rt_cfg;
+    nmouse_tuning_get(&rt_cfg);
+    int32_t reverse_filter_ms = (int32_t)rt_cfg.rev_filter_ms;
+
     /*
      * Single-tick reverse-glitch suppression:
      * Ignore at most one single reverse tick arriving within reverse_filter_ms
      * of the last accepted tick without updating last_dir/last_tick_ms, so a
      * deliberate fast reversal is accepted immediately on the 2nd tick.
      */
-    if (cfg->reverse_filter_ms > 0 && st->last_dir != 0 && dir != st->last_dir &&
-        dt <= cfg->reverse_filter_ms && !st->reverse_suppressed && abs_trig == 1) {
+    if (reverse_filter_ms > 0 && st->last_dir != 0 && dir != st->last_dir &&
+        dt <= reverse_filter_ms && !st->reverse_suppressed && abs_trig == 1) {
         st->reverse_suppressed = true;
         LOG_DBG("Suppressed reverse glitch (dt=%lld ms)", (long long)dt);
         return ZMK_BEHAVIOR_OPAQUE;
@@ -168,12 +174,12 @@ static int behavior_nmouse_scroll_process(struct zmk_behavior_binding *binding,
     st->has_last_tick = true;
 
     int32_t mult = 1;
-    if (cfg->accel_enabled && st->accel_streak >= 2) {
+    if (cfg->accel_enabled && rt_cfg.accel_en && st->accel_streak >= 2) {
         int64_t eff_dt = dt / abs_trig;
         if (st->accel_streak >= 3 && eff_dt <= cfg->accel_fast_ms) {
-            mult = cfg->accel_fast_mult;
+            mult = (int32_t)rt_cfg.accel_fast;
         } else if (eff_dt <= cfg->accel_mid_ms) {
-            mult = cfg->accel_mid_mult;
+            mult = (int32_t)rt_cfg.accel_mid;
         }
     }
 

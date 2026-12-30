@@ -108,6 +108,7 @@
         // Per-profile Windows / Mac OS layer toggle (persisted in flash)
         os_mode: behavior_os_mode {
             compatible = "zmk,behavior-os-mode";
+            display-name = "OS Toggle";
             #binding-cells = <0>;
         };
 
@@ -175,6 +176,7 @@
 
         // Layer 0: Common Base (fallback before OS layer activates)
         base_layer {
+            display-name = "Base";
             bindings = <
                 &mkp LCLK               // 0: Left Click
                 &mkp RCLK               // 1: Right Click
@@ -187,6 +189,7 @@
 
         // Layer 1: Windows Base (active when current BT profile is Windows)
         win_base_layer {
+            display-name = "Win Base";
             bindings = <
                 &mkp LCLK               // 0: Left Click
                 &mkp RCLK               // 1: Right Click
@@ -199,6 +202,7 @@
 
         // Layer 2: Mac Base (active when current BT profile is Mac)
         mac_base_layer {
+            display-name = "Mac Base";
             bindings = <
                 &mkp LCLK                   // 0: Left Click
                 &mkp RCLK                   // 1: Right Click
@@ -211,6 +215,7 @@
 
         // Layer 3: Windows Navigation (Side Hold)
         win_nav_layer {
+            display-name = "Win Nav";
             bindings = <
                 &mkp MB5                    // 0: Side + LCLK: Forward (MB5)
                 &lt_kp WIN_SCROLL LC(V)     // 1: Side + RCLK (Tap: Paste Ctrl+V / Hold: WIN_SCROLL)
@@ -223,6 +228,7 @@
 
         // Layer 4: Mac Navigation (Side Hold)
         mac_nav_layer {
+            display-name = "Mac Nav";
             bindings = <
                 &kp LG(RBKT)                // 0: Side + LCLK: Forward (Cmd+])
                 &lt_kp MAC_SCROLL LG(V)     // 1: Side + RCLK (Tap: Paste Cmd+V / Hold: MAC_SCROLL)
@@ -235,6 +241,7 @@
 
         // Layer 5: Windows System & Drag Scroll (Side + Right Hold)
         win_scroll_layer {
+            display-name = "Win Scroll";
             bindings = <
                 &bt BT_SEL 0                // 0: Side + RCLK + LCLK: Select Profile 0 (Default: Win)
                 &trans                      // 1: Right (Held)
@@ -247,6 +254,7 @@
 
         // Layer 6: Mac System & Drag Scroll (Side + Right Hold)
         mac_scroll_layer {
+            display-name = "Mac Scroll";
             bindings = <
                 &bt BT_SEL 0                // 0: Side + RCLK + LCLK: Select Profile 0 (Default: Win)
                 &trans                      // 1: Right (Held)

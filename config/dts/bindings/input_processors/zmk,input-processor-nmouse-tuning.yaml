@@ -1,0 +1,15 @@
+description: N-Mouse runtime sensor rotation and speed scaling input processor
+
+compatible: "zmk,input-processor-nmouse-tuning"
+
+properties:
+  "#input-processor-cells":
+    type: int
+    required: true
+    const: 1
+  track-remainders:
+    type: boolean
+    description: Standard input processor remainder tracking flag (internal Q10 remainders are always tracked)
+
+input-processor-cells:
+  - param1

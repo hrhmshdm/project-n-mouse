@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>N-Mouse Web Configurator</title>
+  <style>
+    :root {
+      --bg: #0b0c0e;
+      --surface: #14161a;
+      --surface-2: #1c1f25;
+      --border: #2a2e37;
+      --text: #f3f5f8;
+      --muted: #8b93a3;
+      --accent: #ff3b30;
+      --ok: #34c759;
+      --warn: #ff9f0a;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(255, 59, 48, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 100%, rgba(255, 255, 255, 0.04), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 64px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding: 20px 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 4px rgba(139, 147, 163, 0.15);
+      transition: all 0.25s ease;
+    }
+
+    .logo-dot.connected {
+      background: var(--ok);
+      box-shadow: 0 0 12px rgba(52, 199, 89, 0.6), 0 0 0 4px rgba(52, 199, 89, 0.15);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button, .btn-link {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    button:hover:not(:disabled), .btn-link:hover {
+      background: #252932;
+      border-color: #3d4350;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--text);
+      color: #0b0c0e;
+      border-color: var(--text);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #dce1ea;
+      border-color: #dce1ea;
+    }
+
+    .btn-danger {
+      color: #ff6961;
+      border-color: rgba(255, 59, 48, 0.35);
+      background: rgba(255, 59, 48, 0.08);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(255, 59, 48, 0.18);
+      border-color: rgba(255, 59, 48, 0.6);
+    }
+
+    .banner {
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .banner.show { display: block; }
+    .banner.info { background: rgba(139, 147, 163, 0.12); border: 1px solid var(--border); color: var(--text); }
+    .banner.warn { background: rgba(255, 159, 10, 0.12); border: 1px solid rgba(255, 159, 10, 0.4); color: #ffd180; }
+    .banner.err  { background: rgba(255, 59, 48, 0.12); border: 1px solid rgba(255, 59, 48, 0.4); color: #ff9a94; }
+    .banner.ok   { background: rgba(52, 199, 89, 0.12); border: 1px solid rgba(52, 199, 89, 0.35); color: #8ff0a4; }
+
+    .controls-wrap.locked {
+      opacity: 0.5;
+      pointer-events: none;
+      filter: grayscale(0.2);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .card-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 0 0 16px;
+      line-height: 1.45;
+    }
+
+    .value-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 8px;
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .presets button {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .presets button.active {
+      background: var(--text);
+      color: #0b0c0e;
+      border-color: var(--text);
+    }
+
+    .sub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 580px) {
+      .sub-grid { grid-template-columns: 1fr; }
+    }
+
+    .sub-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .sub-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background: #353b47;
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .switch-slider {
+      background: var(--ok);
+    }
+
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(22px);
+    }
+
+    .test-pad-wrap {
+      margin-top: 14px;
+    }
+
+    .test-pad-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    canvas#anglePad {
+      width: 100%;
+      height: 110px;
+      background: #0d0f12;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .footer-bar {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .save-status {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .save-status.saved {
+      color: var(--ok);
+    }
+
+    details.log-panel {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    details.log-panel summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    pre#logOut {
+      margin: 10px 0 0;
+      padding: 10px;
+      background: #090a0c;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      color: #b7c0d1;
+      max-height: 160px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div id="statusDot" class="logo-dot"></div>
+        <div>
+          <h1>N-Mouse Configurator</h1>
+          <div id="connText" class="subtitle">未接続 — USB-C で接続して「マウスに接続」を押してください</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a class="btn-link" href="https://zmk.studio/" target="_blank" rel="noopener noreferrer">ZMK Studio ↗</a>
+        <button id="btnConnect" class="btn-primary">マウスに接続</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner info show">
+      <strong>接続のヒント:</strong> Chrome / Edge で USB-C 接続後、「マウスに接続」を押すと <code>N-Mouse</code> のポートが 2 つ表示されます。<strong>番号が若い方（例: <code>cu.usbmodem101</code>）</strong> を選択してください（もう一方は ZMK Studio 用です）。
+    </div>
+
+    <div id="controlsWrap" class="controls-wrap locked">
+      <div class="grid">
+        <!-- 1. Sensor Rotation -->
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">センサー角度補正（Rotation）</h2>
+            <span id="valRot" class="value-pill">0°</span>
+          </div>
+          <p class="card-desc">
+            つまみ持ち時の手首の傾きを補正します（-30°〜+30° / 1° 刻み）。通常移動とドラッグスクロールの両方に即反映されます。
+          </p>
+          <div class="slider-row">
+            <button type="button" data-step="rot" data-delta="-1">-1°</button>
+            <input id="inpRot" type="range" min="-30" max="30" step="1" value="0" />
+            <button type="button" data-step="rot" data-delta="1">+1°</button>
+            <button type="button" data-set="rot" data-val="0">0°</button>
+          </div>
+          <div class="test-pad-wrap">
+            <div class="test-pad-head">
+              <span>水平チェックパッド（枠内でマウスを真横に動かして傾きを確認）</span>
+              <button id="btnClearPad" type="button" style="padding: 4px 10px; font-size: 0.75rem;">軌跡クリア</button>
+            </div>
+            <canvas id="anglePad" width="720" height="110"></canvas>
+          </div>
+        </section>
+
+        <!-- 2. Pointer Speed -->
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">カーソル感度倍率（Pointer Speed）</h2>
+            <span id="valSpeed" class="value-pill">100%</span>
+          </div>
+          <p class="card-desc">
+            基準 CPI (1000) に対するソフトウェア倍率（50%〜200%）。端数保持付きのため低速でも滑らかに追従します。
+          </p>
+          <div class="slider-row">
+            <input id="inpSpeed" type="range" min="50" max="200" step="5" value="100" />
+          </div>
+          <div class="presets" id="speedPresets">
+            <button type="button" data-set="speed" data-val="60">0.6x</button>
+            <button type="button" data-set="speed" data-val="80">0.8x</button>
+            <button type="button" data-set="speed" data-val="100">1.0x</button>
+            <button type="button" data-set="speed" data-val="125">1.25x</button>
+            <button type="button" data-set="speed" data-val="150">1.5x</button>
+            <button type="button" data-set="speed" data-val="200">2.0x</button>
+          </div>
+        </section>
+
+        <!-- 3. Windows L1 Wheel Acceleration -->
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">Windows (L1) ホイール速度加速</h2>
+            <span id="valAccelState" class="value-pill">ON</span>
+          </div>
+          <p class="card-desc">
+            Windows 通常レイヤー (L1) 限定のホイール加速（macOS L2 は OS 側加速のため常に 1x）。ゆっくり回せば 1 ノッチ精密動作のままです。
+          </p>
+          <div class="toggle-row">
+            <span>ホイール加速を有効にする</span>
+            <label class="switch">
+              <input id="inpAccel" type="checkbox" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="sub-grid" id="accelDetails">
+            <div class="sub-box">
+              <div class="sub-box-head">
+                <span>中速倍率（2ノッチ目〜）</span>
+                <span id="valMid">2x</span>
+              </div>
+              <input id="inpMid" type="range" min="1" max="6" step="1" value="2" style="width: 100%;" />
+            </div>
+            <div class="sub-box">
+              <div class="sub-box-head">
+                <span>高速倍率（3ノッチ目〜）</span>
+                <span id="valFast">4x</span>
+              </div>
+              <input id="inpFast" type="range" min="1" max="10" step="1" value="4" style="width: 100%;" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Encoder Reverse Glitch Filter -->
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">エンコーダ単発逆飛び抑制</h2>
+            <span id="valRev" class="value-pill">40 ms</span>
+          </div>
+          <p class="card-desc">
+            直前ティックから指定時間以内に来た逆方向 1 ティックをチャタリングとして無視します（0 ms で無効 / 全レイヤー共通）。
+          </p>
+          <div class="slider-row">
+            <input id="inpRev" type="range" min="0" max="60" step="5" value="40" />
+          </div>
+          <div class="presets">
+            <button type="button" data-set="rev" data-val="0">OFF (0ms)</button>
+            <button type="button" data-set="rev" data-val="30">30ms</button>
+            <button type="button" data-set="rev" data-val="40">40ms (標準)</button>
+            <button type="button" data-set="rev" data-val="50">50ms</button>
+          </div>
+        </section>
+
+        <!-- 5. Drag Scroll Speed -->
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">L5/L6 ドラッグスクロール速度</h2>
+            <span id="valDrag" class="value-pill">1 / 4</span>
+          </div>
+          <p class="card-desc">
+            サイド＋右長押し時のドラッグスクロール倍率です。数値が大きいほどゆっくり精密になります（標準: 1/4）。
+          </p>
+          <div class="slider-row">
+            <input id="inpDrag" type="range" min="1" max="8" step="1" value="4" />
+          </div>
+          <div class="presets">
+            <button type="button" data-set="drag" data-val="2">速め (1/2)</button>
+            <button type="button" data-set="drag" data-val="4">標準 (1/4)</button>
+            <button type="button" data-set="drag" data-val="6">ゆっくり (1/6)</button>
+            <button type="button" data-set="drag" data-val="8">超精密 (1/8)</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="footer-bar">
+        <div id="saveStatus" class="save-status">変更するとマウス本体のフラッシュへ自動保存されます</div>
+        <button id="btnReset" class="btn-danger" type="button">すべて初期値にリセット</button>
+      </div>
+    </div>
+
+    <details class="log-panel">
+      <summary>通信ログを表示（デバッグ用）</summary>
+      <pre id="logOut"></pre>
+    </details>
+  </div>
+
+  <script>
+    const els = {
+      statusDot: document.getElementById('statusDot'),
+      connText: document.getElementById('connText'),
+      btnConnect: document.getElementById('btnConnect'),
+      banner: document.getElementById('banner'),
+      controlsWrap: document.getElementById('controlsWrap'),
+      saveStatus: document.getElementById('saveStatus'),
+      btnReset: document.getElementById('btnReset'),
+      logOut: document.getElementById('logOut'),
+      inpRot: document.getElementById('inpRot'),
+      valRot: document.getElementById('valRot'),
+      inpSpeed: document.getElementById('inpSpeed'),
+      valSpeed: document.getElementById('valSpeed'),
+      inpAccel: document.getElementById('inpAccel'),
+      valAccelState: document.getElementById('valAccelState'),
+      accelDetails: document.getElementById('accelDetails'),
+      inpMid: document.getElementById('inpMid'),
+      valMid: document.getElementById('valMid'),
+      inpFast: document.getElementById('inpFast'),
+      valFast: document.getElementById('valFast'),
+      inpRev: document.getElementById('inpRev'),
+      valRev: document.getElementById('valRev'),
+      inpDrag: document.getElementById('inpDrag'),
+      valDrag: document.getElementById('valDrag'),
+      anglePad: document.getElementById('anglePad'),
+      btnClearPad: document.getElementById('btnClearPad'),
+    };
+
+    let port = null;
+    let reader = null;
+    let writer = null;
+    let readLoopRunning = false;
+    let pendingResolver = null;
+    let rxBuffer = '';
+
+    // Coalescing command queue so rapid slider drags never flood UART
+    const latestPending = new Map();
+    let sending = false;
+
+    const state = {
+      rot: 0,
+      speed: 100,
+      accel: 1,
+      mid: 2,
+      fast: 4,
+      rev: 40,
+      drag: 4,
+    };
+
+    function log(msg) {
+      const ts = new Date().toTimeString().slice(0, 8);
+      els.logOut.textContent += `[${ts}] ${msg}\n`;
+      els.logOut.scrollTop = els.logOut.scrollHeight;
+    }
+
+    function showBanner(type, html) {
+      els.banner.className = `banner show ${type}`;
+      els.banner.innerHTML = html;
+    }
+
+    function renderState() {
+      els.inpRot.value = state.rot;
+      els.valRot.textContent = `${state.rot > 0 ? '+' : ''}${state.rot}°`;
+
+      els.inpSpeed.value = state.speed;
+      els.valSpeed.textContent = `${state.speed}% (${(state.speed / 100).toFixed(2)}x)`;
+
+      els.inpAccel.checked = !!state.accel;
+      els.valAccelState.textContent = state.accel ? 'ON' : 'OFF';
+      els.accelDetails.style.opacity = state.accel ? '1' : '0.45';
+      els.inpMid.disabled = !state.accel;
+      els.inpFast.disabled = !state.accel;
+
+      els.inpMid.value = state.mid;
+      els.valMid.textContent = `${state.mid}x`;
+
+      els.inpFast.value = state.fast;
+      els.valFast.textContent = `${state.fast}x`;
+
+      els.inpRev.value = state.rev;
+      els.valRev.textContent = state.rev === 0 ? 'OFF' : `${state.rev} ms`;
+
+      els.inpDrag.value = state.drag;
+      els.valDrag.textContent = `1 / ${state.drag}`;
+
+      document.querySelectorAll('[data-set]').forEach((btn) => {
+        const k = btn.dataset.set;
+        const v = Number(btn.dataset.val);
+        btn.classList.toggle('active', Number(state[k]) === v);
+      });
+    }
+
+    function handleLine(line) {
+      log(`< ${line}`);
+      if (line.startsWith('OK ')) {
+        try {
+          const obj = JSON.parse(line.slice(3));
+          Object.assign(state, obj);
+          renderState();
+          els.saveStatus.textContent = 'フラッシュに自動保存済み ✓';
+          els.saveStatus.className = 'save-status saved';
+        } catch (e) {
+          log(`JSON parse error: ${e.message}`);
+        }
+        if (pendingResolver) {
+          const r = pendingResolver;
+          pendingResolver = null;
+          r(line);
+        }
+      } else if (line.startsWith('PONG') || line.startsWith('ERR')) {
+        if (pendingResolver) {
+          const r = pendingResolver;
+          pendingResolver = null;
+          r(line);
+        }
+      }
+    }
+
+    async function startReadLoop() {
+      const decoder = new TextDecoder();
+      readLoopRunning = true;
+      try {
+        while (readLoopRunning && reader) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            rxBuffer += decoder.decode(value, { stream: true });
+            let idx;
+            while ((idx = rxBuffer.indexOf('\n')) >= 0) {
+              const line = rxBuffer.slice(0, idx).replace(/\r/g, '').trim();
+              rxBuffer = rxBuffer.slice(idx + 1);
+              if (line) handleLine(line);
+            }
+          }
+        }
+      } catch (e) {
+        if (readLoopRunning) {
+          log(`Read error: ${e.message}`);
+          await disconnect();
+        }
+      }
+    }
+
+    async function sendCommand(cmd, timeoutMs = 1500) {
+      if (!writer) throw new Error('Not connected');
+      const encoder = new TextEncoder();
+      log(`> ${cmd}`);
+      return new Promise(async (resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (pendingResolver) {
+            pendingResolver = null;
+            reject(new Error('応答タイムアウト'));
+          }
+        }, timeoutMs);
+
+        pendingResolver = (line) => {
+          clearTimeout(timer);
+          resolve(line);
+        };
+
+        try {
+          await writer.write(encoder.encode(`${cmd}\n`));
+        } catch (e) {
+          clearTimeout(timer);
+          pendingResolver = null;
+          reject(e);
+        }
+      });
+    }
+
+    function queueSet(key, val) {
+      state[key] = val;
+      renderState();
+      els.saveStatus.textContent = '送信中...';
+      els.saveStatus.className = 'save-status';
+      latestPending.set(key, val);
+      flushQueue();
+    }
+
+    async function flushQueue() {
+      if (sending || !writer) return;
+      sending = true;
+      try {
+        while (latestPending.size > 0 && writer) {
+          const [key, val] = latestPending.entries().next().value;
+          latestPending.delete(key);
+          await sendCommand(`SET ${key} ${val}`);
+        }
+      } catch (e) {
+        log(`Send failed: ${e.message}`);
+        showBanner('err', `送信エラー: ${e.message}`);
+      } finally {
+        sending = false;
+      }
+    }
+
+    async function connect() {
+      if (!('serial' in navigator)) {
+        showBanner('err', 'このブラウザは Web Serial API に対応していません。デスクトップ版の Chrome または Edge をご使用ください。');
+        return;
+      }
+
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        await port.setSignals({ dataTerminalReady: true, requestToSend: false });
+
+        reader = port.readable.getReader();
+        writer = port.writable.getWriter();
+        rxBuffer = '';
+        startReadLoop();
+
+        await new Promise((r) => setTimeout(r, 120));
+        const pong = await sendCommand('PING', 1500);
+        if (!pong.startsWith('PONG')) {
+          throw new Error('想定外の応答を受信しました');
+        }
+        await sendCommand('GET', 1500);
+
+        els.statusDot.classList.add('connected');
+        els.connText.textContent = `接続済み (${pong.replace('PONG ', '')})`;
+        els.btnConnect.textContent = '切断する';
+        els.btnConnect.classList.remove('btn-primary');
+        els.controlsWrap.classList.remove('locked');
+        showBanner('ok', '接続完了！スライダーを動かすとリアルタイムでマウスへ反映・保存されます。');
+      } catch (e) {
+        log(`Connect error: ${e.message}`);
+        await disconnect();
+        if (e.name !== 'NotFoundError') {
+          showBanner(
+            'warn',
+            `接続に失敗しました（${e.message}）。ZMK Studio 用のポートを選んだ可能性があります。もう一方の <strong><code>N-Mouse</code> ポート（番号が若い方）</strong> を選び直してみてください。`
+          );
+        }
+      }
+    }
+
+    async function disconnect() {
+      readLoopRunning = false;
+      pendingResolver = null;
+      latestPending.clear();
+      try { if (reader) { await reader.cancel(); reader.releaseLock(); } } catch {}
+      try { if (writer) { writer.releaseLock(); } } catch {}
+      try { if (port) { await port.close(); } } catch {}
+      reader = null;
+      writer = null;
+      port = null;
+
+      els.statusDot.classList.remove('connected');
+      els.connText.textContent = '未接続 — USB-C で接続して「マウスに接続」を押してください';
+      els.btnConnect.textContent = 'マウスに接続';
+      els.btnConnect.classList.add('btn-primary');
+      els.controlsWrap.classList.add('locked');
+    }
+
+    els.btnConnect.addEventListener('click', () => {
+      if (port) disconnect();
+      else connect();
+    });
+
+    els.inpRot.addEventListener('input', (e) => queueSet('rot', Number(e.target.value)));
+    els.inpSpeed.addEventListener('input', (e) => queueSet('speed', Number(e.target.value)));
+    els.inpAccel.addEventListener('change', (e) => queueSet('accel', e.target.checked ? 1 : 0));
+    els.inpMid.addEventListener('input', (e) => queueSet('mid', Number(e.target.value)));
+    els.inpFast.addEventListener('input', (e) => queueSet('fast', Number(e.target.value)));
+    els.inpRev.addEventListener('input', (e) => queueSet('rev', Number(e.target.value)));
+    els.inpDrag.addEventListener('input', (e) => queueSet('drag', Number(e.target.value)));
+
+    document.querySelectorAll('[data-set]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        queueSet(btn.dataset.set, Number(btn.dataset.val));
+      });
+    });
+
+    document.querySelectorAll('[data-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.step;
+        const d = Number(btn.dataset.delta);
+        const next = Math.max(-30, Math.min(30, Number(state[k]) + d));
+        queueSet(k, next);
+      });
+    });
+
+    els.btnReset.addEventListener('click', async () => {
+      if (!confirm('角度・感度・ホイール加速・逆飛び抑制・ドラッグスクロール速度をすべて初期値に戻しますか？')) {
+        return;
+      }
+      try {
+        latestPending.clear();
+        await sendCommand('RESET');
+        showBanner('ok', 'すべての設定を初期値にリセットしました。');
+      } catch (e) {
+        showBanner('err', `リセット失敗: ${e.message}`);
+      }
+    });
+
+    // Horizontal trajectory check pad
+    const ctx = els.anglePad.getContext('2d');
+    let lastPt = null;
+
+    function drawGuide() {
+      const w = els.anglePad.width;
+      const h = els.anglePad.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(139, 147, 163, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.moveTo(w / 2, 0);
+      ctx.lineTo(w / 2, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    drawGuide();
+    els.btnClearPad.addEventListener('click', () => {
+      lastPt = null;
+      drawGuide();
+    });
+
+    els.anglePad.addEventListener('mouseenter', () => { lastPt = null; });
+    els.anglePad.addEventListener('mouseleave', () => { lastPt = null; });
+    els.anglePad.addEventListener('mousemove', (e) => {
+      const rect = els.anglePad.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (els.anglePad.width / rect.width);
+      const y = (e.clientY - rect.top) * (els.anglePad.height / rect.height);
+      if (lastPt) {
+        ctx.strokeStyle = '#ff3b30';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lastPt.x, lastPt.y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+      lastPt = { x, y };
+    });
+
+    renderState();
+  </script>
+</body>
+</html>

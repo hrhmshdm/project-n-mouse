@@ -22,5 +22,8 @@ manifest:
     - name: zmk-scroll-snap
       remote: kot149
       revision: v1
+    - name: zmk-detent-encoder
+      remote: hrhmshdm
+      revision: v1.0.0
   self:
     path: config

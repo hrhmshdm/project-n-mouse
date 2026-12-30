@@ -155,9 +155,19 @@ static int on_keymap_binding_released(struct zmk_behavior_binding *binding,
     return ZMK_BEHAVIOR_OPAQUE;
 }
 
+#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
+static const struct behavior_parameter_metadata os_mode_empty_metadata = {
+    .sets_len = 0,
+    .sets = NULL,
+};
+#endif
+
 static const struct behavior_driver_api behavior_os_mode_driver_api = {
     .binding_pressed = on_keymap_binding_pressed,
     .binding_released = on_keymap_binding_released,
+#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
+    .parameter_metadata = &os_mode_empty_metadata,
+#endif
 };
 
 #define OS_MODE_INST(n)                                                                            \

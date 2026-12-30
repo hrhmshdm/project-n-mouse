@@ -1,2 +1,3 @@
 include:
   - board: xiao_ble//zmk
+    snippet: studio-rpc-usb-uart
