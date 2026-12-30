@@ -50,8 +50,8 @@
 | **D2** | 中クリック (SW3) | タクトスイッチ・低 (4.5x4.5x4.3mm, TS-4501) | Direct GPIO (Active Low) |
 | **D3** | サイドボタン (SW4) | Kailh 静音マイクロスイッチ (6x6x7.3mm) | Direct GPIO (Active Low) |
 | **D4** | モードボタン (SW5) | タクトスイッチ・高 (4.5x4.5x5.0mm, TS-4501) | Direct GPIO (Active Low) |
-| **D5** | エンコーダー A相 | TTC Green Core ロータリーエンコーダー | `alps,ec11` |
-| **D6** | エンコーダー B相 | TTC Green Core ロータリーエンコーダー | `alps,ec11` |
+| **D5** | エンコーダー A相 | TTC Green Core ロータリーエンコーダー | `zmk,detent-encoder` |
+| **D6** | エンコーダー B相 | TTC Green Core ロータリーエンコーダー | `zmk,detent-encoder` |
 | **D7** | SPI CS | PAW3395 チップセレクト | SPI2 (`nordic,nrf-spim`) |
 | **D8** | SPI SCK | PAW3395 クロック | Hardware SPI |
 | **D9** | SPI MISO | PAW3395 データ入力 | Hardware SPI |
@@ -83,7 +83,7 @@
 ### 1. デテント同期エンコーダ＆カスタム整数スクロール (`zmk-detent-encoder` + `behavior_nmouse_scroll.c`)
 - **デテント同期ドライバ**: 公開モジュール **[hrhmshdm/zmk-detent-encoder](https://github.com/hrhmshdm/zmk-detent-encoder)**（`zmk,detent-encoder`、`mode = "half-step"`、`detents = <24>`）を採用。待機時は GPIO 割り込み待ち（省電力）、回転中のみ 2 kHz サンプリング＋50ms 静止で自動スリープし、空振り・途中戻り誤発火・2 ピッチまとめ出しを解消。
 - **ダイレクト整数送信**: 物理ノッチごとに整数 HID レポートを直接送信（`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` 無効、`config/src/behavior_nmouse_scroll.c`）。Windows / macOS 双方で一貫した動作を実現。
-- **単発逆飛び抑制＆Win L1 速度加速**: 全レイヤーで単発逆飛びチャタリング（初期 `40ms`・可変）を抑制し、Windows 通常レイヤー（`L1`）限定で回転速度に応じた加速（初期 `2x` / `4x`・可変）を適用（macOS `L2` は OS 側加速のため 1x を維持）。
+- **単発逆飛び抑制＆Win L1 ホイール拡張モード**: 全レイヤーで単発逆飛びチャタリング（初期 `40ms`・可変）を抑制し、Windows 通常レイヤー（`L1`）限定で **オート・フリースピン**（3段階高速巡航＆順/逆ノッチ・クリック・レイヤー切替による 0ms 即停止＆弾き直しギアアップ・初期有効）または 2 段階速度加速（`2x` / `4x`）を排他切替で利用可能（macOS `L2` は OS 側加速のため 1x を維持）。
 
 ### 2. センサー制御とモーション処理 (PAW3395 Driver)
 - **ドライバ**: **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)** を採用。
@@ -108,7 +108,7 @@
 - **自動復元**: 起動時・ディープスリープ復帰時・Bluetoothプロファイル切替時（`BT_SEL` / `BT_NXT`）に自動で対応するOSレイヤーが有効になります。
 
 ### 5. ブラウザ設定（Web Configurator & ZMK Studio）
-- **N-Mouse Web Configurator（`docs/index.html`）**: Chrome / Edge で **[https://hrhmshdm.github.io/project-n-mouse/](https://hrhmshdm.github.io/project-n-mouse/)** を開き USB-C 接続するだけで、センサー角度補正（`-30°〜+30°`・水平チェックパッド付き）・カーソル感度（`50%〜200%`）・Windows L1 ホイール加速・逆飛び抑制（`0〜60ms`）・ドラッグスクロール速度（`1/1〜1/8`）をリアルタイム調整＆自動フラッシュ保存・一発リセットできます。
+- **N-Mouse Web Configurator（`docs/index.html`）**: Chrome / Edge で **[https://hrhmshdm.github.io/project-n-mouse/](https://hrhmshdm.github.io/project-n-mouse/)** を開き USB-C 接続するだけで、センサー角度補正（`-30°〜+30°`・水平チェックパッド付き）・カーソル感度（`50%〜200%`）・Windows L1 ホイール拡張モード（オート・フリースピン／速度加速／OFF）・逆飛び抑制（`0〜60ms`）・ドラッグスクロール速度（`1/1〜1/8`）をリアルタイム調整＆自動フラッシュ保存・一発リセットできます。
 - **ZMK Studio**: 有効化済み（`CONFIG_ZMK_STUDIO=y` / `CONFIG_ZMK_STUDIO_LOCKING=n` / `snippet: studio-rpc-usb-uart`）。**[https://zmk.studio/](https://zmk.studio/)** から 5 ボタンの割り当てをリアルタイム変更できます。
 
 ---
@@ -124,7 +124,7 @@
 - **サイドボタン（長押し）**: 押している間 **ナビゲーションレイヤー**（L3 Windows / L4 macOS）へ移行
 - **モードボタン（SW5 - 短押し）**: 次のBluetoothプロファイルへ切り替え (`BT_NXT`)
 - **モードボタン（SW5 - 2秒長押し）**: 現在のBluetoothプロファイルのペアリング解除 (`BT_CLR`)
-- **ホイール回転**: 垂直スクロール（`L1` Windows: 速度加速＋逆飛び抑制 / `L2` macOS: 反転＋逆飛び抑制）
+- **ホイール回転**: 垂直スクロール（`L1` Windows: オート・フリースピン／速度加速＋逆飛び抑制 / `L2` macOS: 反転＋逆飛び抑制）
 
 ### ナビゲーション — Windows (L3) / macOS (L4)（サイドボタン長押し中）
 - **ホイール回転**: 水平スクロール（`L3` Windows: `SCRL_LEFT` / `SCRL_RIGHT`、`L4` macOS: 反転）

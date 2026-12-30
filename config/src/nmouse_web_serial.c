@@ -7,8 +7,8 @@
  *
  * Commands (newline-terminated):
  *   PING               -> PONG nmouse-v1
- *   GET                -> OK {"rot":0,"speed":100,"accel":1,"mid":2,"fast":4,"rev":40,"drag":4}
- *   SET <key> <val>    -> OK {...}   (keys: rot, speed, accel, mid, fast, rev, drag)
+ *   GET                -> OK {"rot":0,"speed":100,"accel":0,"mid":2,"fast":4,"rev":40,"drag":4,"inertia":2}
+ *   SET <key> <val>    -> OK {...}   (keys: rot, speed, accel, mid, fast, rev, drag, inertia)
  *   RESET              -> OK {...}
  */
 
@@ -54,12 +54,13 @@ static void send_current_cfg_ok(void) {
     struct nmouse_tuning_cfg cfg;
     nmouse_tuning_get(&cfg);
 
-    char out[128];
+    char out[160];
     snprintf(out, sizeof(out),
-             "OK {\"rot\":%d,\"speed\":%u,\"accel\":%u,\"mid\":%u,\"fast\":%u,\"rev\":%u,\"drag\":%u}\n",
+             "OK {\"rot\":%d,\"speed\":%u,\"accel\":%u,\"mid\":%u,\"fast\":%u,\"rev\":%u,\"drag\":%u,\"inertia\":%u}\n",
              (int)cfg.rot_deg, (unsigned int)cfg.speed_pct, (unsigned int)cfg.accel_en,
              (unsigned int)cfg.accel_mid, (unsigned int)cfg.accel_fast,
-             (unsigned int)cfg.rev_filter_ms, (unsigned int)cfg.drag_div);
+             (unsigned int)cfg.rev_filter_ms, (unsigned int)cfg.drag_div,
+             (unsigned int)cfg.inertia_lvl);
     uart_send_str(out);
 }
 

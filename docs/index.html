@@ -270,6 +270,89 @@
       font-weight: 600;
     }
 
+    .mode-switch {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .mode-switch button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 9px 10px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+    }
+
+    .mode-switch button:hover:not(:disabled) {
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .mode-switch button.active {
+      background: var(--text);
+      color: #0b0c0e;
+      border-color: var(--text);
+    }
+
+    .mode-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      transition: opacity 0.2s, border-color 0.2s;
+    }
+
+    .mode-panel + .mode-panel {
+      margin-top: 12px;
+    }
+
+    .mode-panel.active-panel {
+      border-color: #464e5e;
+    }
+
+    .mode-panel.disabled-panel {
+      opacity: 0.42;
+    }
+
+    .mode-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .mode-panel-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .mode-panel-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0 0 12px;
+      line-height: 1.45;
+    }
+
+    .mode-panel .sub-grid {
+      margin-top: 0;
+    }
+
+    .mode-panel .sub-box {
+      background: var(--surface);
+    }
+
+    @media (max-width: 580px) {
+      .mode-switch { grid-template-columns: 1fr; }
+    }
+
     .toggle-row {
       display: flex;
       align-items: center;
@@ -463,36 +546,63 @@
           </div>
         </section>
 
-        <!-- 3. Windows L1 Wheel Acceleration -->
+        <!-- 3. Windows L1 Wheel Scroll Mode (Auto Free-Spin / Velocity Accel / OFF) -->
         <section class="card">
           <div class="card-head">
-            <h2 class="card-title">Windows (L1) ホイール速度加速</h2>
-            <span id="valAccelState" class="value-pill">ON</span>
+            <h2 class="card-title">Windows (L1) ホイール拡張モード</h2>
+            <span id="valWheelMode" class="value-pill">フリースピン</span>
           </div>
           <p class="card-desc">
-            Windows 通常レイヤー (L1) 限定のホイール加速（macOS L2 は OS 側加速のため常に 1x）。ゆっくり回せば 1 ノッチ精密動作のままです。
+            Windows 通常レイヤー (L1) 専用のホイール動作モードです（macOS L2 は OS 側加速のため常に 1x）。「フリースピン」と「速度加速」は排他切替で、選択中モードのパラメータのみ調整できます。
           </p>
-          <div class="toggle-row">
-            <span>ホイール加速を有効にする</span>
-            <label class="switch">
-              <input id="inpAccel" type="checkbox" checked />
-              <span class="switch-slider"></span>
-            </label>
+
+          <div class="mode-switch" role="tablist" aria-label="Windowsホイール拡張モード">
+            <button type="button" id="btnModeOff" data-wheel-mode="off">OFF（1:1 標準）</button>
+            <button type="button" id="btnModeFreespin" data-wheel-mode="freespin">フリースピン（推奨）</button>
+            <button type="button" id="btnModeAccel" data-wheel-mode="accel">速度加速</button>
           </div>
-          <div class="sub-grid" id="accelDetails">
-            <div class="sub-box">
-              <div class="sub-box-head">
-                <span>中速倍率（2ノッチ目〜）</span>
-                <span id="valMid">2x</span>
-              </div>
-              <input id="inpMid" type="range" min="1" max="6" step="1" value="2" style="width: 100%;" />
+
+          <div class="mode-panel" id="freespinPanel">
+            <div class="mode-panel-head">
+              <span class="mode-panel-title">オート・フリースピン設定</span>
+              <span id="valInertia" class="value-pill">標準 (2)</span>
             </div>
-            <div class="sub-box">
-              <div class="sub-box-head">
-                <span>高速倍率（3ノッチ目〜）</span>
-                <span id="valFast">4x</span>
+            <p class="mode-panel-desc">
+              通常は 1:1 の精密スクロール、一定速度以上で強く弾くと一定リズムで高速巡航します。巡航中に順方向へゆっくり 1 ノッチ・逆 1 ノッチ・クリック・Ctrl で即停止、素早く弾き直すとさらにギアアップします。
+            </p>
+            <div class="slider-row">
+              <input id="inpInertia" type="range" min="1" max="3" step="1" value="2" />
+            </div>
+            <div class="presets">
+              <button type="button" data-freespin-lvl="1">ゆっくり (1)</button>
+              <button type="button" data-freespin-lvl="2">標準 (2)</button>
+              <button type="button" data-freespin-lvl="3">超高速 (3)</button>
+            </div>
+          </div>
+
+          <div class="mode-panel" id="accelPanel">
+            <div class="mode-panel-head">
+              <span class="mode-panel-title">速度加速パラメータ</span>
+              <span id="valAccelState" class="value-pill">OFF</span>
+            </div>
+            <p class="mode-panel-desc">
+              回す速度に応じて 1 ノッチあたりのスクロール倍率を引き上げます（ゆっくり回せば 1x 精密動作のまま）。
+            </p>
+            <div class="sub-grid" id="accelDetails">
+              <div class="sub-box">
+                <div class="sub-box-head">
+                  <span>中速倍率（2ノッチ目〜）</span>
+                  <span id="valMid">2x</span>
+                </div>
+                <input id="inpMid" type="range" min="1" max="6" step="1" value="2" style="width: 100%;" />
               </div>
-              <input id="inpFast" type="range" min="1" max="10" step="1" value="4" style="width: 100%;" />
+              <div class="sub-box">
+                <div class="sub-box-head">
+                  <span>高速倍率（3ノッチ目〜）</span>
+                  <span id="valFast">4x</span>
+                </div>
+                <input id="inpFast" type="range" min="1" max="10" step="1" value="4" style="width: 100%;" />
+              </div>
             </div>
           </div>
         </section>
@@ -564,9 +674,13 @@
       valRot: document.getElementById('valRot'),
       inpSpeed: document.getElementById('inpSpeed'),
       valSpeed: document.getElementById('valSpeed'),
-      inpAccel: document.getElementById('inpAccel'),
+      valWheelMode: document.getElementById('valWheelMode'),
+      btnModeOff: document.getElementById('btnModeOff'),
+      btnModeFreespin: document.getElementById('btnModeFreespin'),
+      btnModeAccel: document.getElementById('btnModeAccel'),
+      freespinPanel: document.getElementById('freespinPanel'),
+      accelPanel: document.getElementById('accelPanel'),
       valAccelState: document.getElementById('valAccelState'),
-      accelDetails: document.getElementById('accelDetails'),
       inpMid: document.getElementById('inpMid'),
       valMid: document.getElementById('valMid'),
       inpFast: document.getElementById('inpFast'),
@@ -575,6 +689,8 @@
       valRev: document.getElementById('valRev'),
       inpDrag: document.getElementById('inpDrag'),
       valDrag: document.getElementById('valDrag'),
+      inpInertia: document.getElementById('inpInertia'),
+      valInertia: document.getElementById('valInertia'),
       anglePad: document.getElementById('anglePad'),
       btnClearPad: document.getElementById('btnClearPad'),
     };
@@ -585,6 +701,7 @@
     let readLoopRunning = false;
     let pendingResolver = null;
     let rxBuffer = '';
+    let lastFreespinLvl = 2;
 
     // Coalescing command queue so rapid slider drags never flood UART
     const latestPending = new Map();
@@ -593,12 +710,21 @@
     const state = {
       rot: 0,
       speed: 100,
-      accel: 1,
+      accel: 0,
       mid: 2,
       fast: 4,
       rev: 40,
       drag: 4,
+      inertia: 2,
     };
+
+    const freespinLabels = ['OFF', 'ゆっくり (1)', '標準 (2)', '超高速 (3)'];
+
+    function getWheelMode() {
+      if (Number(state.inertia) > 0) return 'freespin';
+      if (Number(state.accel) > 0) return 'accel';
+      return 'off';
+    }
 
     function log(msg) {
       const ts = new Date().toTimeString().slice(0, 8);
@@ -612,17 +738,44 @@
     }
 
     function renderState() {
+      if (Number(state.inertia) >= 1 && Number(state.inertia) <= 3) {
+        lastFreespinLvl = Number(state.inertia);
+      }
+      const mode = getWheelMode();
+      const isFreespin = mode === 'freespin';
+      const isAccel = mode === 'accel';
+
       els.inpRot.value = state.rot;
       els.valRot.textContent = `${state.rot > 0 ? '+' : ''}${state.rot}°`;
 
       els.inpSpeed.value = state.speed;
       els.valSpeed.textContent = `${state.speed}% (${(state.speed / 100).toFixed(2)}x)`;
 
-      els.inpAccel.checked = !!state.accel;
-      els.valAccelState.textContent = state.accel ? 'ON' : 'OFF';
-      els.accelDetails.style.opacity = state.accel ? '1' : '0.45';
-      els.inpMid.disabled = !state.accel;
-      els.inpFast.disabled = !state.accel;
+      els.valWheelMode.textContent =
+        isFreespin ? 'フリースピン' : isAccel ? '速度加速' : 'OFF (1:1)';
+
+      els.btnModeOff.classList.toggle('active', mode === 'off');
+      els.btnModeFreespin.classList.toggle('active', isFreespin);
+      els.btnModeAccel.classList.toggle('active', isAccel);
+
+      els.freespinPanel.classList.toggle('active-panel', isFreespin);
+      els.freespinPanel.classList.toggle('disabled-panel', !isFreespin);
+      els.inpInertia.disabled = !isFreespin;
+      els.inpInertia.value = isFreespin ? state.inertia : lastFreespinLvl;
+      els.valInertia.textContent = isFreespin
+        ? (freespinLabels[state.inertia] ?? `${state.inertia}`)
+        : '無効';
+      document.querySelectorAll('[data-freespin-lvl]').forEach((btn) => {
+        const lvl = Number(btn.dataset.freespinLvl);
+        btn.disabled = !isFreespin;
+        btn.classList.toggle('active', isFreespin && Number(state.inertia) === lvl);
+      });
+
+      els.accelPanel.classList.toggle('active-panel', isAccel);
+      els.accelPanel.classList.toggle('disabled-panel', !isAccel);
+      els.valAccelState.textContent = isAccel ? '有効' : '無効';
+      els.inpMid.disabled = !isAccel;
+      els.inpFast.disabled = !isAccel;
 
       els.inpMid.value = state.mid;
       els.valMid.textContent = `${state.mid}x`;
@@ -813,11 +966,44 @@
 
     els.inpRot.addEventListener('input', (e) => queueSet('rot', Number(e.target.value)));
     els.inpSpeed.addEventListener('input', (e) => queueSet('speed', Number(e.target.value)));
-    els.inpAccel.addEventListener('change', (e) => queueSet('accel', e.target.checked ? 1 : 0));
     els.inpMid.addEventListener('input', (e) => queueSet('mid', Number(e.target.value)));
     els.inpFast.addEventListener('input', (e) => queueSet('fast', Number(e.target.value)));
     els.inpRev.addEventListener('input', (e) => queueSet('rev', Number(e.target.value)));
     els.inpDrag.addEventListener('input', (e) => queueSet('drag', Number(e.target.value)));
+    els.inpInertia.addEventListener('input', (e) => {
+      const lvl = Number(e.target.value);
+      lastFreespinLvl = lvl;
+      state.accel = 0;
+      queueSet('inertia', lvl);
+    });
+
+    document.querySelectorAll('[data-wheel-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.wheelMode;
+        if (mode === getWheelMode()) return;
+        if (mode === 'freespin') {
+          latestPending.delete('accel');
+          state.accel = 0;
+          queueSet('inertia', lastFreespinLvl || 2);
+        } else if (mode === 'accel') {
+          latestPending.delete('inertia');
+          state.inertia = 0;
+          queueSet('accel', 1);
+        } else {
+          if (Number(state.inertia) > 0) queueSet('inertia', 0);
+          if (Number(state.accel) > 0) queueSet('accel', 0);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-freespin-lvl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lvl = Number(btn.dataset.freespinLvl);
+        lastFreespinLvl = lvl;
+        state.accel = 0;
+        queueSet('inertia', lvl);
+      });
+    });
 
     document.querySelectorAll('[data-set]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -835,7 +1021,7 @@
     });
 
     els.btnReset.addEventListener('click', async () => {
-      if (!confirm('角度・感度・ホイール加速・逆飛び抑制・ドラッグスクロール速度をすべて初期値に戻しますか？')) {
+      if (!confirm('角度・感度・ホイール拡張（フリースピン／速度加速）・逆飛び抑制・ドラッグスクロール速度をすべて初期値に戻しますか？')) {
         return;
       }
       try {

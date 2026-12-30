@@ -50,8 +50,8 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 | **D2** | Middle Click (SW3) | Short Tactile Switch (4.5x4.5x4.3mm, TS-4501) | Direct GPIO (Active Low) |
 | **D3** | Side Button (SW4) | Kailh Silent Micro Switch (6x6x7.3mm) | Direct GPIO (Active Low) |
 | **D4** | Mode Button (SW5) | Tall Tactile Switch (4.5x4.5x5.0mm, TS-4501) | Direct GPIO (Active Low) |
-| **D5** | Encoder Phase A | TTC Green Core Rotary Encoder | `alps,ec11` |
-| **D6** | Encoder Phase B | TTC Green Core Rotary Encoder | `alps,ec11` |
+| **D5** | Encoder Phase A | TTC Green Core Rotary Encoder | `zmk,detent-encoder` |
+| **D6** | Encoder Phase B | TTC Green Core Rotary Encoder | `zmk,detent-encoder` |
 | **D7** | SPI CS | PAW3395 Chip Select | SPI2 (`nordic,nrf-spim`) |
 | **D8** | SPI SCK | PAW3395 Clock | Hardware SPI |
 | **D9** | SPI MISO | PAW3395 Data In | Hardware SPI |
@@ -83,7 +83,7 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 ### 1. Detent-Locked Encoder & Custom Integer Scroll (`zmk-detent-encoder` + `behavior_nmouse_scroll.c`)
 - **Detent-Locked Driver**: Uses **[hrhmshdm/zmk-detent-encoder](https://github.com/hrhmshdm/zmk-detent-encoder)** (`zmk,detent-encoder`, `mode = "half-step"`, `detents = <24>`) — IRQ-wake + 2 kHz active sampling + 50 ms idle sleep to eliminate missed detents, partial-notch triggers, and 2-pitch coalesced jumps.
 - **Direct Integer Dispatch**: Sends direct integer HID scroll reports (`CONFIG_ZMK_POINTING_SMOOTH_SCROLLING` disabled) for consistent stepping across Windows and macOS (`config/src/behavior_nmouse_scroll.c`).
-- **Reverse-Glitch Filter & Win L1 Acceleration**: Suppresses single-tick reverse chattering (default `40 ms`, runtime adjustable) across all layers, and applies velocity-based acceleration (default `2x` / `4x`, runtime adjustable) exclusively on Windows Base (`L1`) while leaving macOS (`L2`) at `1x` for native OS acceleration.
+- **Reverse-Glitch Filter & Win L1 Scroll Enhancement**: Suppresses single-tick reverse chattering (default `40 ms`, runtime adjustable) across all layers, and provides mutually exclusive Windows Base (`L1`) scroll modes — **Auto Free-Spin** (3-level constant-rhythm high-speed cruise with instant 0 ms forward/reverse/button/layer brake & re-flick gear-up, default) or classic 2-stage velocity acceleration (`2x` / `4x`), while leaving macOS (`L2`) at `1x` for native OS acceleration.
 
 ### 2. Sensor & Motion Processing (PAW3395 Driver)
 - **Driver**: Powered by and adapted from **[badjeff/zmk-paw3395-driver](https://github.com/badjeff/zmk-paw3395-driver)**.
@@ -108,7 +108,7 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 - **Auto-Restore**: Automatically activates the matching OS base layer on boot, deep sleep wake, and Bluetooth profile switching (`BT_SEL` / `BT_NXT`).
 
 ### 5. Browser Configuration (Web Configurator & ZMK Studio)
-- **N-Mouse Web Configurator (`docs/index.html`)**: Open **[https://hrhmshdm.github.io/project-n-mouse/](https://hrhmshdm.github.io/project-n-mouse/)** in Chrome/Edge over USB-C to tune sensor rotation (`-30°..+30°` with horizontal trajectory check pad), pointer speed (`50%..200%`), Windows L1 wheel acceleration, reverse-glitch filter (`0..60 ms`), and drag scroll speed (`1/1..1/8`) in real time with automatic flash persistence and one-click reset.
+- **N-Mouse Web Configurator (`docs/index.html`)**: Open **[https://hrhmshdm.github.io/project-n-mouse/](https://hrhmshdm.github.io/project-n-mouse/)** in Chrome/Edge over USB-C to tune sensor rotation (`-30°..+30°` with horizontal trajectory check pad), pointer speed (`50%..200%`), Windows L1 wheel mode (Auto Free-Spin / Velocity Acceleration / OFF), reverse-glitch filter (`0..60 ms`), and drag scroll speed (`1/1..1/8`) in real time with automatic flash persistence and one-click reset.
 - **ZMK Studio**: Enabled (`CONFIG_ZMK_STUDIO=y`, `CONFIG_ZMK_STUDIO_LOCKING=n`, `snippet: studio-rpc-usb-uart`) for live 5-button remapping at **[https://zmk.studio/](https://zmk.studio/)**.
 
 ---
@@ -124,7 +124,7 @@ Schematic diagrams, PCB overview, and assembly reference photos are available in
 - **Side Button (Hold)**: Momentary switch to **Navigation Layer** (L3 Windows / L4 macOS)
 - **Mode Button (SW5 - Tap)**: Switch to next Bluetooth profile (`BT_NXT`)
 - **Mode Button (SW5 - Hold 2s)**: Clear pairing for current profile (`BT_CLR`)
-- **Wheel**: Vertical scroll (`L1` Windows: velocity acceleration + reverse-glitch filter / `L2` macOS: inverted, reverse-glitch filter)
+- **Wheel**: Vertical scroll (`L1` Windows: Auto Free-Spin / velocity acceleration + reverse-glitch filter / `L2` macOS: inverted, reverse-glitch filter)
 
 ### Navigation Layer — Windows (L3) / macOS (L4) (Hold Side Button)
 - **Wheel**: Horizontal scroll (`L3` Windows: `SCRL_LEFT` / `SCRL_RIGHT`, `L4` macOS: inverted)

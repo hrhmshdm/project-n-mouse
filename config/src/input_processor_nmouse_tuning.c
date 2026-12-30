@@ -15,6 +15,7 @@
 #define DT_DRV_COMPAT zmk_input_processor_nmouse_tuning
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -52,11 +53,12 @@ static const struct nmouse_tuning_cfg default_cfg = {
     .version = NMOUSE_TUNING_VERSION,
     .rot_deg = 0,
     .speed_pct = 100,
-    .accel_en = 1,
+    .accel_en = 0,
     .accel_mid = 2,
     .accel_fast = 4,
     .rev_filter_ms = 40,
     .drag_div = 4,
+    .inertia_lvl = 2,
 };
 
 static struct nmouse_tuning_cfg tuning_cfg = {
@@ -64,11 +66,12 @@ static struct nmouse_tuning_cfg tuning_cfg = {
     .version = NMOUSE_TUNING_VERSION,
     .rot_deg = 0,
     .speed_pct = 100,
-    .accel_en = 1,
+    .accel_en = 0,
     .accel_mid = 2,
     .accel_fast = 4,
     .rev_filter_ms = 40,
     .drag_div = 4,
+    .inertia_lvl = 2,
 };
 
 static uint32_t tuning_gen = 0;
@@ -98,6 +101,11 @@ static void sanitize_tuning_cfg(struct nmouse_tuning_cfg *cfg) {
     cfg->accel_fast = (uint8_t)CLAMP(cfg->accel_fast, NMOUSE_ACCEL_FAST_MIN, NMOUSE_ACCEL_FAST_MAX);
     cfg->rev_filter_ms = (uint8_t)CLAMP(cfg->rev_filter_ms, 0, NMOUSE_REV_FILTER_MAX);
     cfg->drag_div = (uint8_t)CLAMP(cfg->drag_div, NMOUSE_DRAG_DIV_MIN, NMOUSE_DRAG_DIV_MAX);
+    cfg->inertia_lvl = (uint8_t)CLAMP(cfg->inertia_lvl, 0, NMOUSE_INERTIA_MAX);
+    /* Enforce mutual exclusion between Auto Free-Spin and velocity acceleration */
+    if (cfg->inertia_lvl > 0U && cfg->accel_en != 0U) {
+        cfg->accel_en = 0U;
+    }
 }
 
 #if IS_ENABLED(CONFIG_SETTINGS)
@@ -120,27 +128,53 @@ static void tuning_schedule_save(void) {
     k_work_reschedule(&tuning_save_work, K_MSEC(200));
 }
 
+struct nmouse_tuning_cfg_v2 {
+    uint16_t magic;
+    uint8_t version;
+    int8_t rot_deg;
+    uint16_t speed_pct;
+    uint8_t accel_en;
+    uint8_t accel_mid;
+    uint8_t accel_fast;
+    uint8_t rev_filter_ms;
+    uint8_t drag_div;
+};
+
+BUILD_ASSERT(offsetof(struct nmouse_tuning_cfg, drag_div) ==
+                 offsetof(struct nmouse_tuning_cfg_v2, drag_div),
+             "v2/v3 tuning struct prefix layout mismatch");
+
 static int tuning_settings_set(const char *name, size_t len, settings_read_cb read_cb,
                                void *cb_arg) {
     const char *next;
     if (settings_name_steq(name, "cfg", &next) && !next) {
-        if (len != sizeof(tuning_cfg)) {
-            return -EINVAL;
-        }
-        struct nmouse_tuning_cfg loaded;
-        int rc = read_cb(cb_arg, &loaded, sizeof(loaded));
-        if (rc >= 0) {
-            if (loaded.magic != NMOUSE_TUNING_MAGIC || loaded.version != NMOUSE_TUNING_VERSION) {
+        if (len == sizeof(tuning_cfg) || len == sizeof(struct nmouse_tuning_cfg_v2)) {
+            struct nmouse_tuning_cfg loaded = default_cfg;
+            int rc = read_cb(cb_arg, &loaded, len);
+            if (rc < 0) {
+                return rc;
+            }
+            if (loaded.magic != NMOUSE_TUNING_MAGIC) {
                 return -EINVAL;
             }
-            sanitize_tuning_cfg(&loaded);
+            if (loaded.version == NMOUSE_TUNING_VERSION && len == sizeof(tuning_cfg)) {
+                sanitize_tuning_cfg(&loaded);
+            } else if (loaded.version == 2U && len == sizeof(struct nmouse_tuning_cfg_v2)) {
+                /* Seamless v2 -> v3 migration: preserve calibration, adopt Free-Spin default */
+                loaded.version = NMOUSE_TUNING_VERSION;
+                loaded.accel_en = default_cfg.accel_en;
+                loaded.inertia_lvl = default_cfg.inertia_lvl;
+                sanitize_tuning_cfg(&loaded);
+            } else {
+                return -EINVAL;
+            }
             unsigned int key = irq_lock();
             tuning_cfg = loaded;
             tuning_gen++;
             irq_unlock(key);
             return 0;
         }
-        return rc;
+        return -EINVAL;
     }
     return -ENOENT;
 }
@@ -174,6 +208,9 @@ bool nmouse_tuning_set_param(const char *key_name, int32_t value) {
         next.speed_pct = (uint16_t)CLAMP(value, NMOUSE_SPEED_MIN_PCT, NMOUSE_SPEED_MAX_PCT);
     } else if (strcmp(key_name, "accel") == 0) {
         next.accel_en = (value != 0) ? 1U : 0U;
+        if (next.accel_en != 0U) {
+            next.inertia_lvl = 0U;
+        }
     } else if (strcmp(key_name, "mid") == 0) {
         next.accel_mid = (uint8_t)CLAMP(value, NMOUSE_ACCEL_MID_MIN, NMOUSE_ACCEL_MID_MAX);
     } else if (strcmp(key_name, "fast") == 0) {
@@ -182,6 +219,11 @@ bool nmouse_tuning_set_param(const char *key_name, int32_t value) {
         next.rev_filter_ms = (uint8_t)CLAMP(value, 0, NMOUSE_REV_FILTER_MAX);
     } else if (strcmp(key_name, "drag") == 0) {
         next.drag_div = (uint8_t)CLAMP(value, NMOUSE_DRAG_DIV_MIN, NMOUSE_DRAG_DIV_MAX);
+    } else if (strcmp(key_name, "inertia") == 0) {
+        next.inertia_lvl = (uint8_t)CLAMP(value, 0, NMOUSE_INERTIA_MAX);
+        if (next.inertia_lvl > 0U) {
+            next.accel_en = 0U;
+        }
     } else {
         ok = false;
     }
