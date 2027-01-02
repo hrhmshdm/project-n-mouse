@@ -85,6 +85,7 @@
         b-gpios = <&xiao_d 6 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
         detents = <24>;
         mode = "half-step";
+        rest-states = "same";
         status = "okay";
     };
 
